@@ -3,10 +3,9 @@ package com.ivor.ivormusic.data
 import android.content.Context
 import android.os.Build
 import com.ivor.ivormusic.BuildConfig
+import com.ivor.ivormusic.util.DiagnosticPrivacy
 import com.ivor.ivormusic.util.KLog
 import java.io.File
-import java.io.PrintWriter
-import java.io.StringWriter
 
 /**
  * Uncaught-exception capture for the in-app bug reporter.
@@ -50,7 +49,7 @@ object CrashReporter {
 
     /** Non-null when the last run ended in a crash that has not been dismissed or reported. */
     fun readPendingCrash(context: Context): String? = try {
-        pendingCrashFile(context).takeIf { it.exists() && it.length() > 0 }?.readText()
+        pendingCrashFile(context).takeIf { it.exists() && it.length() > 0 }?.readText()?.let(DiagnosticPrivacy::message)
     } catch (_: Throwable) {
         null
     }
@@ -109,16 +108,15 @@ object CrashReporter {
                 header = "Last $CRASH_LOG_LINES log lines before the crash"
             )
 
-            val stack = StringWriter().also { throwable.printStackTrace(PrintWriter(it)) }
-                .toString()
+            val stack = DiagnosticPrivacy.stackTrace(throwable)
 
             val text = buildString {
-                appendLine("Koda crashed")
+                appendLine("ADiOS crashed")
                 appendLine("Version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                 appendLine("Build: ${if (BuildConfig.DEBUG) "debug" else "release"}")
                 appendLine("Android: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
                 appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
-                appendLine("Thread: ${thread.name}")
+                appendLine("Thread: ${DiagnosticPrivacy.message(thread.name)}")
                 appendLine("Captured: ${System.currentTimeMillis()}")
                 appendLine()
                 appendLine("Stack trace:")

@@ -58,14 +58,14 @@ enum class AppIcon(
         aliasName = "MainActivityDefault",
         titleRes = R.string.app_icon_classic,
         descRes = R.string.app_icon_classic_desc,
-        blobColor = Color(0xFF372DA9),
-        noteColor = Color(0xFFDAD8CD),
-        flagColor = Color(0xFFDAD8CC),
-        dotColor = Color(0xFF98EB41),
-        dark1 = Color(0xFF202265),
-        dark2 = Color(0xFF191346),
-        dark3 = Color(0xFF1F3263),
-        bgColor = Color(0xFF16133D),
+        blobColor = Color(0xFF2E233F),
+        noteColor = Color(0xFFC2A6FF),
+        flagColor = Color(0xFFE2D4FF),
+        dotColor = Color(0xFF8EE0CA),
+        dark1 = Color(0xFF9074BB),
+        dark2 = Color(0xFF62497C),
+        dark3 = Color(0xFF50445F),
+        bgColor = Color(0xFF0C0B13),
         previewForegroundRes = R.drawable.ic_launcher_foreground,
         previewBackgroundRes = R.drawable.ic_launcher_background
     ),
@@ -428,19 +428,19 @@ object AppIconManager {
 
 object KodaIconPaths {
     const val BLOB =
-        "M252.415,86.924C260.733,89.841 269.528,93.751 299.373,95.837C299.97,95.98 336.301,98.589 346.635,133.461C357.965,171.696 324.972,178.628 336.471,236.506C337.836,243.377 348.783,276.18 321.089,299.014C297.449,318.507 267.342,305.735 243.488,301.777C220.289,298.942 211.789,300.713 183.5,308.503C171.093,311.342 139.076,321.585 108.872,299.005C62.926,264.657 93.946,205.775 97.712,198.627C104.658,185.443 104.988,185.787 111.289,172.444C122.885,145.45 121.863,145.139 126.319,109.43C127.133,105.948 130.619,70.937 165.586,58.767C199.825,46.851 220.118,74.018 252.415,86.924Z"
+        "M36,31 H70 L79,40 V66 L72,74 H36 L29,67 V39 Z"
     const val NOTE_BODY =
-        "M182.416,102.074C187.095,101.521 186.951,101.069 191.433,101.907C213.931,106.112 209.914,125.655 209.862,191.502C209.824,239.679 214.779,269.716 187.502,270.194C159.755,270.679 164.862,236.541 164.827,197.499C164.754,115.768 161.533,109.096 182.416,102.074Z"
+        "M47,40 Q47,38 49,39 L64,48 Q66,49 64,51 L49,60 Q47,61 47,59 Z"
     const val NOTE_FLAG =
-        "M236.501,156.417C239.476,156.799 286.443,176.659 289.528,190.495C292.729,204.855 276.432,210.607 249.606,226.679C215.168,247.312 220.962,204.368 220.93,176.495C220.917,164.857 223.697,157.763 236.501,156.417Z"
+        "M49,39 L64,48 Q66,49 64,51 L61,53 Z"
     const val DARK1 =
-        "M126.319,109.43C121.863,145.139 122.885,145.45 111.289,172.444C108.458,167.821 108.619,167.967 108.378,167.583C79.838,122.273 122.752,110.407 126.319,109.43Z"
+        "M29,48 V39 L36,31 H52 V34 H38 L32,41 V48 Z"
     const val DARK2 =
-        "M243.488,301.777C225.355,314.167 206.946,328.618 183.5,308.503C211.789,300.713 220.289,298.942 243.488,301.777Z"
+        "M55,74 V71 H70 L76,65 V58 H79 V66 L72,74 Z"
     const val DARK3 =
-        "M252.415,86.924C255.741,85.039 286.185,67.787 299.373,95.837C269.528,93.751 260.733,89.841 252.415,86.924Z"
+        "M38,65 Q38,64 39,64 H68 Q69,64 69,65 V66 Q69,67 68,67 H39 Q38,67 38,66 Z"
     const val DOT =
-        "M307.408,265.264C308.688,265.097 313.932,262.512 319.443,268.546C321.073,270.331 322.43,274.821 321.238,278.414C315.637,295.304 287.212,278.607 307.408,265.264Z"
+        "M38,65 Q38,64 39,64 H53 Q54,64 54,65 V66 Q54,67 53,67 H39 Q38,67 38,66 Z"
 }
 
 /**
@@ -472,13 +472,13 @@ fun KodaAppIcon(
 @Composable
 fun KodaAppIcon(
     modifier: Modifier = Modifier,
-    blobColor: Color = Color(0xFF372DA9),
-    noteColor: Color = Color(0xFFDAD8CD),
-    flagColor: Color = Color(0xFFDAD8CC),
-    dotColor: Color = Color(0xFF98EB41),
-    dark1: Color = Color(0xFF202265),
-    dark2: Color = Color(0xFF191346),
-    dark3: Color = Color(0xFF1F3263),
+    blobColor: Color = Color(0xFF2E233F),
+    noteColor: Color = Color(0xFFC2A6FF),
+    flagColor: Color = Color(0xFFE2D4FF),
+    dotColor: Color = Color(0xFF8EE0CA),
+    dark1: Color = Color(0xFF9074BB),
+    dark2: Color = Color(0xFF62497C),
+    dark3: Color = Color(0xFF50445F),
     containerColor: Color? = null,
     shape: Shape = RoundedCornerShape(22.dp),
     animateColors: Boolean = true
@@ -555,8 +555,6 @@ fun KodaAppIcon(
             withTransform({
                 translate(offsetX, offsetY)
                 scale(scaleFactor, scaleFactor, Offset.Zero)
-                translate(19.44f, 24.4f)
-                scale(0.16f, 0.16f, Offset.Zero)
             }) {
                 drawPath(blobPath, finalBlob)
                 drawPath(noteBodyPath, finalNote)

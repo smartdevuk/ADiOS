@@ -24,15 +24,15 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.ivor.ivormusic"
+        applicationId = "uk.smartdev.port22.video"
         // Android 8.0. Anything below 33 only works because core library
         // desugaring is enabled below - NewPipe Extractor calls Java 10/11
         // methods (URLEncoder.encode(String, Charset) and friends) that the
         // platform did not gain until API 33.
         minSdk = 26
         targetSdk = 36
-        versionCode = 32
-        versionName = "5.4"
+        versionCode = 3
+        versionName = "1.2"
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -83,7 +83,7 @@ android {
     }
     signingConfigs {
         create("release") {
-            storeFile = file("${project.rootDir}/keystore/ivormusic.jks")
+            storeFile = signingCredential("PORT22_KEYSTORE", "keystore.path")?.let { file(it) }
             storePassword = signingCredential("KEYSTORE_PASSWORD", "keystore.storePassword")
             keyAlias = signingCredential("KEY_ALIAS", "keystore.keyAlias")
             keyPassword = signingCredential("KEY_PASSWORD", "keystore.keyPassword")
@@ -96,7 +96,7 @@ android {
             // widgets, media session and sign-in state during testing.
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            manifestPlaceholders["appLabel"] = "Koda Debug"
+            manifestPlaceholders["appLabel"] = "ADiOS Debug"
         }
         release {
             signingConfig = signingConfigs.getByName("release")
@@ -168,8 +168,10 @@ kotlin {
 
 // Build info available via BuildConfig
 android.defaultConfig.apply {
-    buildConfigField("String", "GITHUB_REPO", "\"ivorisnoob/Koda\"")
-    buildConfigField("String", "GITHUB_USERNAME", "\"ivorisnoob\"")
+    // The fork maintains its own source and issue tracker.
+    buildConfigField("String", "UPDATE_REPO", "\"\"")
+    buildConfigField("String", "GITHUB_REPO", "\"smartdevuk/ADiOS\"")
+    buildConfigField("String", "GITHUB_USERNAME", "\"smartdevuk\"")
 }
 
 dependencies {

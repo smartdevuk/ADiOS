@@ -4,8 +4,8 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Solid deep purple background matching the IvorMusic brand -->
+    <!-- PORT22 canvas behind the adaptive launcher mark. -->
     <path
-        android:fillColor="#00000000"
+        android:fillColor="#0C0B13"
         android:pathData="M0,0h108v108h-108z" />
 </vector>

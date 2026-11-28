@@ -32,6 +32,7 @@ class UpdateRepository {
         currentVersion: String,
         forceRefresh: Boolean = false,
     ): UpdateResult = withContext(Dispatchers.IO) {
+        if (repoPath.isBlank()) return@withContext UpdateResult.NoReleases
         val cacheKey = "$repoPath|$currentVersion"
         if (!forceRefresh) {
             cachedCheck?.takeIf {

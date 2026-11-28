@@ -25,7 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ivor.ivormusic.R
 import com.ivor.ivormusic.data.PlayerStyle
-import com.ivor.ivormusic.data.ThemePreferences
 import com.ivor.ivormusic.ui.theme.ThemeMode
 import kotlin.math.roundToInt
 
@@ -59,7 +58,7 @@ internal fun CustomizationSettingsPage(
         ThemeMode.LIGHT -> "Light"
         ThemeMode.DARK -> "Dark"
     }
-    val paletteName = if (colorPalette == ThemePreferences.DEFAULT_COLOR_PALETTE) {
+    val paletteName = if (colorPalette == com.ivor.ivormusic.ui.theme.DYNAMIC_PALETTE_ID) {
         "Dynamic"
     } else {
         com.ivor.ivormusic.ui.theme.findPalette(colorPalette)?.name ?: "Dynamic"

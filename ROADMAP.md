@@ -1,5 +1,7 @@
 # Koda Roadmap
 
+This is the historical roadmap from upstream Koda. New requests and issues for this fork are tracked in [ADiOS issues](https://github.com/smartdevuk/ADiOS/issues).
+
 The long view: where Koda stands, what is still planned, and the constraints any new feature has to survive. Work items live in [GitHub issues](https://github.com/Ivorisnoob/Koda/issues); the reasoning and the scars behind shipped work live in [`docs/`](docs/), one file per area. How the app is built: [`CLAUDE.md`](CLAUDE.md). The design system: [`DESIGN.md`](DESIGN.md).
 
 **Keep this short and current.** When a planned item lands, it leaves Planned work and gets **one line** under [Shipped](#shipped) in the same change; anything worth carrying to the next problem goes into the area's `docs/` file, not here. A fixed defect leaves [Known defects](#known-defects) the same way. Counts and file names drift; re-derive them.

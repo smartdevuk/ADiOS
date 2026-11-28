@@ -1,9 +1,16 @@
 package com.ivor.ivormusic.data
 
+import java.io.IOException
+import okhttp3.Request
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -92,16 +99,70 @@ class SessionCookieRefreshTest {
     }
 
     @Test
-    fun `only account hosts refresh the session`() {
-        assertTrue(isSessionCookieHost("www.youtube.com"))
-        assertTrue(isSessionCookieHost("music.youtube.com"))
-        assertTrue(isSessionCookieHost("youtube.com"))
-        assertTrue(isSessionCookieHost("accounts.google.com"))
-        // Playback CDNs hand out cookies that have nothing to do with the
-        // account, and a suffix match would trust a lookalike domain.
-        assertFalse(isSessionCookieHost("rr3---sn-4g5e6nez.googlevideo.com"))
-        assertFalse(isSessionCookieHost("notyoutube.com"))
-        assertFalse(isSessionCookieHost("youtube.com.evil.test"))
+    fun `only explicit YouTube HTTPS origins can receive a session`() {
+        listOf("youtube.com", "www.youtube.com", "music.youtube.com", "m.youtube.com", "s.youtube.com").forEach {
+            assertTrue("https://$it".toHttpUrl().acceptsYouTubeSession())
+        }
+        listOf(
+            "https://accounts.google.com/", "https://example.google.com/", "https://accounts.youtube.com/",
+            "https://i.ytimg.com/", "https://rr3---sn-4g5e6nez.googlevideo.com/", "https://unknown.youtube.com/",
+            "https://notyoutube.com/", "https://youtube.com.other.test/", "https://www.youtube.com@other.test/",
+            "https://name@www.youtube.com/", "https://music.youtube.com:8443/", "http://music.youtube.com/",
+        ).forEach { assertFalse(it, it.toHttpUrl().acceptsYouTubeSession()) }
+    }
+
+    @Test
+    fun `authenticated follow-ups must stay on the original HTTPS origin`() {
+        checkSessionDestination(url, "https://www.youtube.com/other".toHttpUrl())
+        listOf(
+            "https://music.youtube.com/", "https://example.org/", "http://www.youtube.com/",
+            "https://www.youtube.com:8443/", "https://www.youtube.com.evil.test/",
+        ).forEach { next ->
+            assertThrows(IOException::class.java) {
+                checkSessionDestination(url, next.toHttpUrl())
+            }
+        }
+        val foreign = "https://cdn.example.org/".toHttpUrl()
+        assertThrows(IOException::class.java) { checkSessionDestination(foreign, foreign) }
+    }
+
+    @Test
+    fun `session requests skip disk cache and carry their source profile`() {
+        val session = YouTubeSession("profile", 1L, "SID=test-only")
+        val request = Request.Builder().url(url).withYouTubeSession(session).build()
+        assertTrue(request.cacheControl.noCache)
+        assertTrue(request.cacheControl.noStore)
+        assertEquals(session, request.tag(YouTubeSession::class.java))
+        assertEquals(session.cookies, request.header("Cookie"))
+    }
+
+    @Test
+    fun `extractor header policy compares names case-insensitively`() {
+        listOf("cOokie", "AUTHORIZATION", "X-Goog-PageId", "x-goog-authuser").forEach {
+            assertTrue(isYouTubeAccountHeader(it))
+        }
+        assertFalse(isYouTubeAccountHeader("User-Agent"))
+    }
+
+    @Test
+    fun `a changed origin is rejected before transport sees a signed follow-up`() {
+        val session = YouTubeSession("profile", 1L, "SID=test-only")
+        val signed = Request.Builder().url(url).withYouTubeSession(session).build()
+        var transported = false
+        // Simulate OkHttp creating a follow-up. call().request() remains the
+        // original signed call while request() is the next hop.
+        val client = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                chain.proceed(chain.request().newBuilder().url("https://cdn.example.org/").build())
+            }
+            .addInterceptor(SessionRefreshInterceptor { _, _ -> error("unexpected refresh") })
+            .addInterceptor { chain ->
+                transported = true
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").body("".toResponseBody()).build()
+            }.build()
+        assertThrows(IOException::class.java) { client.newCall(signed).execute().close() }
+        assertFalse(transported)
     }
 
     private companion object {

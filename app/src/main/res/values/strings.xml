@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Koda</string>
+    <string name="app_name">ADiOS</string>
 
     <!--
       Shared by the MediaStyle notification and the playback progress Live
@@ -39,7 +39,7 @@
     <string name="widget_vinyl_description">A record sliding out of its sleeve, turning while your music plays</string>
     <string name="widget_pixel_label">Pixel</string>
     <string name="widget_pixel_description">A pixel-art turntable that spins while your music plays</string>
-    <string name="widget_action_open_app">Open Koda</string>
+    <string name="widget_action_open_app">Open ADiOS</string>
     <string name="widget_action_play">Play</string>
     <string name="widget_action_pause">Pause</string>
     <string name="widget_action_next">Next</string>
@@ -107,7 +107,7 @@
     <string name="local_only_update_subtitle">Update checks need the internet. Turn off Local only in Settings to check for updates.</string>
 
     <!-- Crash report prompt (MainActivity) -->
-    <string name="crash_dialog_title">Koda crashed last time</string>
+    <string name="crash_dialog_title">ADiOS closed unexpectedly</string>
     <string name="crash_dialog_message">Something went wrong on your previous session. You can send a bug report with the details - nothing leaves your device unless you choose to share it.</string>
     <string name="crash_dialog_view_report">View &amp; report</string>
     <string name="crash_dialog_not_now">Not now</string>
@@ -293,21 +293,21 @@
     <string name="sp_replace_session_cookies">Replace Session Cookies</string>
     <string name="sp_replace_session_cookies_sub">Paste a fresh cookie header if your session goes stale</string>
     <string name="sp_sign_out_sub">Disconnect your YouTube account</string>
-    <string name="sp_signed_out_info">Koda works signed out. Signing in adds your playlists, liked songs, subscriptions and watch history.</string>
+    <string name="sp_signed_out_info">ADiOS works signed out. Signing in adds your playlists, liked songs, subscriptions and watch history.</string>
     <string name="sp_connect_youtube_music">Connect YouTube Music</string>
     <string name="sp_connect_youtube_music_sub">Sign in to access your playlists and liked songs</string>
     <string name="sp_sign_in_cookies">Sign In With Cookies</string>
     <string name="sp_sign_in_cookies_sub">Paste a cookie header instead of using the web sign-in</string>
     <string name="sp_theme">Theme</string>
     <string name="settings_title">Settings</string>
-    <string name="about_tagline">A modern, open-source music player with YouTube Music integration.</string>
+    <string name="about_tagline">A video player with chapter scrubbing and a personalised YouTube feed.</string>
     <string name="about_version">Version</string>
     <string name="about_build">Build</string>
     <string name="about_build_type">Build Type</string>
     <string name="about_developer">Developer</string>
     <string name="about_debug">Debug</string>
     <string name="about_release">Release</string>
-    <string name="about_title">About Koda</string>
+    <string name="about_title">About ADiOS</string>
     <string name="about_build_details">Build details</string>
     <string name="about_package">Package</string>
     <string name="about_device">Device</string>
@@ -315,11 +315,11 @@
     <string name="about_project">Project</string>
     <string name="about_update_subtitle">See the installed build, latest release and compatible APK</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_subtitle">Read, inspect or contribute to Koda on GitHub</string>
+    <string name="about_source_subtitle">View the ADiOS source on GitHub</string>
     <string name="about_license">License</string>
     <string name="about_license_subtitle">GNU General Public License v3.0</string>
     <string name="about_report_issue_subtitle">Open a new issue on GitHub</string>
-    <string name="about_open_source_note">Koda is open source under GPL-3.0. The app mark and build details above are bundled with the app, so this page is complete before anything is fetched.</string>
+    <string name="about_open_source_note">ADiOS is a modified version of Koda by Ivorisnoob and contributors. Koda and this version are available under GPL-3.0.</string>
     <string name="cd_profile_picture">Profile Picture</string>
     <string name="cd_developer_avatar">Developer Avatar</string>
     <string name="sp_connected">Connected</string>
@@ -363,14 +363,14 @@
     <string name="sp_draw_beside_cutout">Use the space beside the camera</string>
     <string name="sp_draw_beside_cutout_on">Pages run under the camera cutout in landscape</string>
     <string name="sp_draw_beside_cutout_off">Pages stay clear of the camera cutout</string>
-    <string name="si_draw_beside_cutout">When your phone is on its side, the camera cutout sits at one edge of the screen. Koda normally keeps its pages and navigation clear of it. Turn this on to let them use the whole width; the cutout may then cover a little of what is at that edge.</string>
+    <string name="si_draw_beside_cutout">When your phone is on its side, the camera cutout sits at one edge of the screen. ADiOS normally keeps its pages and navigation clear of it. Turn this on to let them use the whole width; the cutout may then cover a little of what is at that edge.</string>
 
     <!-- SponsorBlock -->
     <string name="sb_title">SponsorBlock</string>
     <string name="sb_hub_sub">Skip sponsored and off-topic parts of videos</string>
     <string name="sb_enable">Enable SponsorBlock</string>
     <string name="sb_enable_sub">Look up crowd-sourced segments for videos you watch</string>
-    <string name="sb_privacy_note">Koda never sends the video ID. It sends the first four characters of a hash of it and picks your video out of the results locally, so sponsor.ajay.app cannot tell what you are watching.</string>
+    <string name="sb_privacy_note">ADiOS never sends the video ID. It sends the first four characters of a hash of it and picks your video out of the results locally, so sponsor.ajay.app cannot tell what you are watching.</string>
     <string name="sb_categories">Categories</string>
     <string name="sb_categories_sub">Choose what happens for each kind of segment</string>
     <string name="sb_behaviour">Behaviour</string>
@@ -410,7 +410,7 @@
         <item quantity="one">%1$d category</item>
         <item quantity="other">%1$d categories</item>
     </plurals>
-    <string name="sp_display_size_sub">Make everything in Koda smaller or larger</string>
+    <string name="sp_display_size_sub">Make everything in ADiOS smaller or larger</string>
     <string name="sp_display_size_preview">Preview</string>
     <string name="sp_display_size_scale">Scale</string>
     <string name="sp_display_size_about">About this setting</string>
@@ -496,7 +496,7 @@
     <string name="settings_customization">Customization</string>
     <string name="settings_theme_and_colors">Theme and colors</string>
     <string name="settings_gestures">Gestures and feedback</string>
-    <string name="si_hub_customization">Everything about how Koda looks and behaves, sorted by the part of the app it changes: theme and colors, app icon, display size, the player and mini player, Home and navigation, gestures and touch feedback.</string>
+    <string name="si_hub_customization">Everything about how ADiOS looks and behaves, sorted by the part of the app it changes: theme and colors, app icon, display size, the player and mini player, Home and navigation, gestures and touch feedback.</string>
     <string name="cz_section_look">Look</string>
     <string name="cz_section_players">Players</string>
     <string name="cz_section_layout">Layout and touch</string>
@@ -577,10 +577,10 @@
     <string name="cz_top_bar_greeting_sub">A short hello beside your profile picture</string>
     <string name="cz_top_bar_downloads">Always show downloads</string>
     <string name="cz_top_bar_downloads_sub">Keep the downloads button on the bar, not only while something is downloading</string>
-    <string name="cz_video_gestures_note">Double-tap skips by the amount chosen above. Pinch to fill the screen and the swipes in and out of fullscreen always stay on.</string>
-    <string name="cz_section_opening">When Koda opens</string>
+    <string name="cz_video_gestures_note">Double-tap to skip by the amount chosen above. Pinch to zoom, then drag to pan. At the original size, swipe up to enter fullscreen or down the centre to leave it.</string>
+    <string name="cz_section_opening">When ADiOS opens</string>
     <string name="cz_start_screen">Start screen</string>
-    <string name="cz_start_screen_sub">The tab Koda opens on</string>
+    <string name="cz_start_screen_sub">The tab ADiOS opens on</string>
     <string name="cz_start_last">Last</string>
     <string name="cz_start_mode">Start mode</string>
     <string name="cz_start_mode_sub">Open in music, in video, or however you left it</string>
@@ -599,8 +599,8 @@
     <string name="cz_gestures_value">Haptics %1$s</string>
     <string name="cz_info_theme">Light or dark, the color palette and its style, and pure black backgrounds.</string>
     <string name="cz_info_mini_player">Choose the mini player\'s buttons, what a tap on its cover does, its swipes, its color and when it shrinks to a bubble.</string>
-    <string name="cz_info_home">Choose the Home layout, the navigation bar style and whether Koda turns with your phone.</string>
-    <string name="cz_info_gestures">How strongly Koda vibrates under your finger, and what swiping a song in a playlist does.</string>
+    <string name="cz_info_home">Choose the Home layout, the navigation bar style and whether ADiOS turns with your phone.</string>
+    <string name="cz_info_gestures">How strongly ADiOS vibrates under your finger, and what swiping a song in a playlist does.</string>
     <string name="sp_mini_summary_no_buttons">No buttons</string>
     <plurals name="sp_mini_summary_buttons">
         <item quantity="one">%1$d button</item>
@@ -613,13 +613,13 @@
     <string name="sp_integrations">Integrations</string>
     <string name="sp_discord_presence">Discord Rich Presence</string>
     <string name="sp_discord_presence_sub_on">On: your track and cover show on your Discord profile</string>
-    <string name="sp_discord_presence_sub_off">Off: Koda stays off your Discord profile</string>
+    <string name="sp_discord_presence_sub_off">Off: ADiOS stays off your Discord profile</string>
     <string name="sp_auto_load_queue">Auto-load Queue</string>
     <string name="sp_auto_load_queue_sub">Add recommended songs when the queue runs low</string>
     <string name="sp_save_listening_history">Save Listening History</string>
     <string name="sp_streaming_quality">Streaming quality</string>
     <string name="sp_quality_per_network">Quality per network</string>
-    <string name="sp_quality_network_hint">Koda picks these based on the connection in use</string>
+    <string name="sp_quality_network_hint">ADiOS picks these based on the connection in use</string>
     <string name="sp_music_quality">Music quality</string>
     <string name="sp_video_quality">Video quality</string>
     <string name="sp_prefer_hdr">Prefer HDR video</string>
@@ -649,7 +649,7 @@
     <string name="sp_frame_interpolation_rate_hint_unknown">Videos play at up to this rate, or your screen\'s refresh rate if that is lower. Higher rates use more battery.</string>
     <string name="fi_warning_title">Turn on smooth motion?</string>
     <string name="fi_warning_subtitle">Experimental video frame interpolation</string>
-    <string name="fi_warning_intro">Koda will draw new frames between the real ones, so videos play at up to your screen\'s refresh rate: 60, 90 or 120 fps. It has costs:</string>
+    <string name="fi_warning_intro">ADiOS will draw new frames between the real ones, so videos play at up to your screen\'s refresh rate: 60, 90 or 120 fps. It has costs:</string>
     <string name="fi_warning_battery">It runs on the GPU for as long as a video plays. Expect more battery use and a warmer phone, more so at 120 fps.</string>
     <string name="fi_warning_artifacts">Fast motion, the edges of moving objects and on-screen text can warp or shimmer.</string>
     <string name="fi_warning_hdr">HDR videos play in SDR while it is on. Live streams, Shorts and videos already as smooth as your screen are left as they are.</string>
@@ -713,8 +713,8 @@
     <string name="qd_music_mobile_desc">Songs stream at this quality on mobile data.</string>
 
     <!-- Android Auto help -->
-    <string name="auto_help_subtitle">Why Koda may not appear in your car</string>
-    <string name="auto_help_intro">Android Auto hides media apps that were not installed from the Play Store. Koda ships as a download from GitHub, so it stays invisible until you allow it - this is Auto\'s rule, not a bug in Koda.</string>
+    <string name="auto_help_subtitle">Why ADiOS may not appear in your car</string>
+    <string name="auto_help_intro">Android Auto hides media apps installed outside the Play Store. Allow apps from other sources in Android Auto to see ADiOS in your car.</string>
     <string name="auto_help_step1">Open the Android Auto app on your phone and tap its version info repeatedly until developer mode is offered</string>
     <string name="auto_help_step2">Open Developer settings from the menu</string>
     <string name="auto_help_step3">Turn on \u0022Unknown sources\u0022</string>
@@ -767,9 +767,9 @@
     <string name="sp_fast_refresh_off">Full details for every video - slow on a large subscription list</string>
     <string name="sp_downloads">Downloads</string>
     <string name="sp_private_downloads">Private downloads</string>
-    <string name="sp_private_downloads_on">New audio and video stay inside Koda and are removed on uninstall</string>
+    <string name="sp_private_downloads_on">New audio and video stay inside ADiOS and are removed on uninstall</string>
     <string name="sp_private_downloads_off">New audio and video appear in Downloads/Koda</string>
-    <string name="sp_private_downloads_always">On this Android version, downloads always stay inside Koda</string>
+    <string name="sp_private_downloads_always">On this Android version, downloads always stay inside ADiOS</string>
     <string name="sp_private_downloads_note">Album art stays hidden from Gallery in either mode. Existing downloads stay where they are.</string>
     <string name="sp_cache">Cache</string>
     <string name="sp_cache_videos">Cache videos</string>
@@ -787,7 +787,7 @@
     <string name="sp_cache_music_sub">Keep streamed songs for faster replay and offline listening</string>
     <string name="sp_local_cache">Music cache</string>
     <string name="sp_max_cache_size">Music cache limit</string>
-    <string name="sp_cache_size_large_warning">Koda only fills the cache as you listen, but it can grow to %1$s of device storage before it starts evicting older songs.</string>
+    <string name="sp_cache_size_large_warning">ADiOS only fills the cache as you listen, but it can grow to %1$s of device storage before it starts evicting older songs.</string>
     <string name="sp_cache_size_low_space">Only %1$s free on this device. The cache will stop growing when the space runs out, and other apps have to share it.</string>
     <string name="sp_clear_cache">Clear music cache</string>
     <string name="sp_clear_cache_sub">Remove temporarily stored songs; keep downloads</string>
@@ -797,13 +797,13 @@
     <string name="sp_live_playback_updates">Live playback updates</string>
     <string name="sp_live_playback_updates_sub">Show what\'s playing as a live status bar chip</string>
     <string name="sp_blocked_by_system">Blocked by system settings</string>
-    <string name="sp_blocked_by_system_sub">Allow live updates for Koda in Android settings</string>
+    <string name="sp_blocked_by_system_sub">Allow live updates for ADiOS in Android settings</string>
     <string name="sp_new_uploads">New uploads</string>
     <string name="sp_notify_new_uploads">Notify about new uploads</string>
     <string name="sp_notify_new_uploads_on">Checks channels you follow on this device, and account subscriptions with the bell on All</string>
-    <string name="sp_notify_new_uploads_off">Off: Koda only checks while you are using it</string>
+    <string name="sp_notify_new_uploads_off">Off: ADiOS only checks while you are using it</string>
     <string name="sp_notifications_blocked">Notifications are blocked</string>
-    <string name="sp_notifications_blocked_sub">Allow notifications for Koda in Android settings. New uploads wait until you do.</string>
+    <string name="sp_notifications_blocked_sub">Allow notifications for ADiOS in Android settings. New uploads wait until you do.</string>
     <string name="sp_channels">Channels</string>
     <string name="sp_choose_notifiers">Choose who may notify you</string>
     <string name="sp_muted">Muted</string>
@@ -814,7 +814,7 @@
     <string name="sp_xiaomi_notice">Xiaomi device detected. Enabling both of these is highly recommended.</string>
     <string name="sp_wellbeing">Wellbeing</string>
     <string name="sp_daily_time_limit">Daily time limit</string>
-    <string name="sp_daily_time_limit_sub">Lock Koda after a set amount of listening per day</string>
+    <string name="sp_daily_time_limit_sub">Lock ADiOS after a set amount of listening per day</string>
     <string name="sp_feedback">Feedback</string>
     <string name="sp_report_bug">Report a bug</string>
     <string name="sp_android_auto">Android Auto</string>
@@ -828,9 +828,9 @@
     <!-- Onboarding -->
     <string name="ob_skip">Skip</string>
     <string name="ob_continue">Continue</string>
-    <string name="ob_start_listening">Start listening</string>
-    <string name="ob_welcome_title">Welcome to Koda</string>
-    <string name="ob_welcome_body">Music and videos, your local files, and a player that adapts to you. A few quick choices and you are in.</string>
+    <string name="ob_start_listening">Start watching</string>
+    <string name="ob_welcome_title">Welcome to ADiOS</string>
+    <string name="ob_welcome_body">Watch YouTube videos and play files on your phone. Sign in to see recommendations from your YouTube account.</string>
     <string name="ob_feat_stream_title">Stream anything</string>
     <string name="ob_feat_stream_sub">Music and videos powered by YouTube Music</string>
     <string name="ob_feat_local_title">Your local library</string>
@@ -842,7 +842,7 @@
     <string name="ob_scan_device_audio">Scan device audio</string>
     <string name="ob_scan_device_audio_sub">Show local songs across the app</string>
     <string name="ob_music_access">Music access</string>
-    <string name="ob_audio_access_allowed">Koda can read your audio library.</string>
+    <string name="ob_audio_access_allowed">ADiOS can read your audio library.</string>
     <string name="ob_audio_access_needed">Needed to find songs on this device.</string>
     <string name="ob_allow">Allow</string>
     <string name="ob_hint_only_audio">Only your audio files are read. Nothing leaves the device.</string>
@@ -862,7 +862,7 @@
     <string name="ob_shorts_sub">Show a Home shelf and use the vertical swipe player</string>
     <string name="ob_shorts_warning">Endless short-form feeds are designed to keep you scrolling. With Shorts off, they stay out of Home and open in the standard video player elsewhere.</string>
     <string name="ob_page_look_and_feel">Look and feel</string>
-    <string name="ob_look_and_feel_body">Koda uses Material You dynamic color. Choose how it should behave on this device.</string>
+    <string name="ob_look_and_feel_body">ADiOS uses Material You dynamic color. Choose how it should behave on this device.</string>
     <string name="theme_system">System</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
@@ -896,9 +896,9 @@
     <string name="ob_high_compat_scan">High compatibility scan</string>
     <string name="ob_high_compat_scan_sub">Only for devices that hide music from the system index, like some HyperOS builds</string>
     <string name="ob_page_daily_limit">Daily time limit</string>
-    <string name="ob_page_daily_limit_body">Completely optional, and off by default. Decide how much Koda you get each day - when it\'s used up, the app locks until midnight.</string>
+    <string name="ob_page_daily_limit_body">Completely optional, and off by default. Decide how much ADiOS you get each day - when it\'s used up, the app locks until midnight.</string>
     <string name="ob_limit_my_listening">Limit my listening</string>
-    <string name="ob_limit_my_listening_sub">Locks Koda once today\'s budget runs out</string>
+    <string name="ob_limit_my_listening_sub">Locks ADiOS once today\'s budget runs out</string>
     <string name="ob_every_day">Every day:</string>
     <string name="ob_hint_weekday_hours">Different hours per weekday can be set later in Settings > Advanced.</string>
     <string name="cd_granted">Granted</string>
@@ -915,7 +915,7 @@
     <string name="vh_youre_offline">You\'re offline</string>
     <string name="vh_removed_from_history">Removed from watch history</string>
     <string name="vh_clear_history">Clear watch history</string>
-    <string name="vh_clear_history_body">This empties Koda\'s watch history on this device. It does not delete anything from your YouTube account.</string>
+    <string name="vh_clear_history_body">This empties ADiOS\'s watch history on this device. It does not delete anything from your YouTube account.</string>
     <string name="vh_clear_history_confirm">Clear</string>
     <string name="vh_no_videos_found">No videos found</string>
     <string name="vh_downloaded_hint">Downloaded videos will appear here</string>
@@ -1070,7 +1070,7 @@
     <string name="bell_content_description">Notifications for %1$s: %2$s. Change</string>
     <string name="bell_changed">Notifications set to %1$s</string>
     <string name="bell_change_failed">Couldn\'t change notifications for %1$s</string>
-    <string name="bell_koda_uploads_off">Koda will notify about these uploads once New uploads is on in Settings</string>
+    <string name="bell_koda_uploads_off">ADiOS will notify about these uploads once New uploads is on in Settings</string>
     <string name="like">Like</string>
     <string name="cd_dislike">Dislike</string>
     <string name="cd_comments">Comments</string>
@@ -1142,7 +1142,7 @@
 
     <!-- Backup and restore -->
     <string name="bk_write_failed">That file could not be written. Pick another folder and try again.</string>
-    <string name="bk_read_failed">That file could not be read as a Koda backup.</string>
+    <string name="bk_read_failed">That file could not be read as a ADiOS backup.</string>
     <string name="bk_this_install">This install</string>
     <string name="bk_create">Create a backup</string>
     <string name="bk_create_sub">Write everything to one file you can keep anywhere</string>
@@ -1166,10 +1166,10 @@
     <string name="bk_confirm_title">Restore this backup?</string>
     <string name="bk_empty_warn">This backup is empty. Restoring it would clear what is on this device and put nothing back.</string>
     <string name="bk_replace_warn">Everything listed above replaces what is on this device. Playlists, liked songs, stats, history and settings that are here now and not in the backup will be gone.</string>
-    <string name="bk_restarts">Koda restarts when this finishes.</string>
+    <string name="bk_restarts">ADiOS restarts when this finishes.</string>
     <string name="bk_replace_restore">Replace and restore</string>
     <string name="bk_restored">Restored</string>
-    <string name="bk_restart_needed">Koda needs to restart to load everything back.</string>
+    <string name="bk_restart_needed">ADiOS needs to restart to load everything back.</string>
     <string name="bk_sign_in_again">Open Settings, Account when it comes back to sign in again.</string>
     <string name="bk_restart_now">Restart now</string>
     <string name="bk_failed_title">That didn\'t work</string>
@@ -1235,10 +1235,10 @@
     <string name="us_view_release">View Release on GitHub</string>
     <string name="us_all_variants">All Variants</string>
     <string name="us_all_good">All Good!</string>
-    <string name="us_latest_body">You\'re running the latest version of Koda.</string>
+    <string name="us_latest_body">You\'re running the latest version of ADiOS.</string>
     <string name="us_couldnt_check">Couldn\'t Check for Updates</string>
     <string name="us_check_again">Check again</string>
-    <string name="us_installed_visible_while_checking">Your installed build stays available while Koda checks GitHub.</string>
+    <string name="us_installed_visible_while_checking">Your installed build stays available while ADiOS checks GitHub.</string>
     <string name="us_check_failed_body">Your installed app is unaffected. You can retry whenever you are online.</string>
     <string name="us_installed_version">Installed %1$s</string>
     <string name="us_available_version">Available %1$s</string>
@@ -1257,24 +1257,24 @@
     <string name="us_release_name">Release</string>
     <string name="us_notes_on_github">Release notes are available on GitHub.</string>
     <string name="us_recommended">Recommended</string>
-    <string name="us_local_only_hero">Koda is not contacting GitHub.</string>
+    <string name="us_local_only_hero">ADiOS is not contacting GitHub.</string>
     <string name="us_local_only_body">Your installed build is listed above and needs no connection. Turn Local only off in Settings to see the latest release.</string>
     <string name="us_handoff_started">Download opened</string>
     <string name="us_handoff_started_body">%1$s is downloading in your browser. Android will ask you to install it when it finishes.</string>
     <string name="us_handoff_no_handler">Nothing could open that link</string>
     <string name="us_handoff_no_handler_body">This device has no app registered for web links. Install a browser, or download the release on another device.</string>
     <string name="us_whats_new_in_this_version">What\'s new in this version</string>
-    <string name="update_prompt_title">Koda %1$s is here</string>
+    <string name="update_prompt_title">ADiOS %1$s is here</string>
     <string name="update_prompt_update">Update</string>
     <string name="update_prompt_later">Later</string>
     <string name="update_prompt_details">Full release notes</string>
     <string name="update_prompt_no_highlights">This release has fixes and improvements. Open the full release notes to see everything that changed.</string>
     <string name="whats_new_title">What\'s new</string>
-    <string name="whats_new_version">Koda %1$s</string>
+    <string name="whats_new_version">ADiOS %1$s</string>
     <string name="whats_new_done">Got it</string>
 
     <!-- Koda profiles -->
-    <string name="kp_koda_profile">Koda profile</string>
+    <string name="kp_koda_profile">ADiOS profile</string>
     <string name="kp_youtube_account">YouTube account</string>
     <string name="kp_since">Listening since %1$s</string>
     <string name="kp_edit">Edit profile</string>
@@ -1328,7 +1328,7 @@
     <string name="taste_preview_play">Play preview</string>
     <string name="taste_preview_pause">Pause preview</string>
     <string name="taste_done_title">Your taste is set</string>
-    <string name="taste_done_body">Koda will pick music for you from this. You can change it any time in Settings.</string>
+    <string name="taste_done_body">ADiOS will pick music for you from this. You can change it any time in Settings.</string>
     <string name="taste_done_button">Start listening</string>
     <string name="taste_change_picks">Change my picks</string>
     <string name="taste_clear_all">Clear all</string>
@@ -1337,8 +1337,8 @@
     <string name="taste_offline_body">Check your connection and try again. You can also skip this and set your taste later in Settings.</string>
     <string name="taste_retry">Try again</string>
     <string name="taste_settings_title">Your taste</string>
-    <string name="taste_settings_sub">Artists, genres and songs Koda recommends from</string>
-    <string name="si_taste">The artists and genres you picked, and the artists you follow. Koda uses them with your listening history to choose what to recommend. Change or clear them here at any time.</string>
+    <string name="taste_settings_sub">Artists, genres and songs ADiOS recommends from</string>
+    <string name="si_taste">The artists and genres you picked, and the artists you follow. ADiOS uses them with your listening history to choose what to recommend. Change or clear them here at any time.</string>
     <plurals name="taste_artists_count">
         <item quantity="one">%1$d artist</item>
         <item quantity="other">%1$d artists</item>
@@ -1381,14 +1381,14 @@
     <string name="al_todays_listening">That\'s today\'s listening</string>
     <string name="al_youve_had">You\'ve had </string>
     <string name="al_resets_midnight">Resets every night at midnight</string>
-    <string name="tl_locked_until_midnight">Koda is locked until midnight</string>
-    <string name="tl_locks_when_budget">Koda locks when the day\'s budget runs out</string>
-    <string name="tl_off_subtitle">Off - Koda is always unlocked</string>
+    <string name="tl_locked_until_midnight">ADiOS is locked until midnight</string>
+    <string name="tl_locks_when_budget">ADiOS locks when the day\'s budget runs out</string>
+    <string name="tl_off_subtitle">Off - ADiOS is always unlocked</string>
     <string name="tl_enable">Enable daily time limit</string>
-    <string name="tl_enable_sub">Locks all of Koda once today\'s budget is used</string>
+    <string name="tl_enable_sub">Locks all of ADiOS once today\'s budget is used</string>
     <string name="tl_quick_set">Quick set - same budget every day</string>
     <string name="tl_per_day">Per-day budgets</string>
-    <string name="tl_counts_note">Counts only time Koda is open on screen, and resets at midnight. Setting a day to Unlimited leaves it untracked.</string>
+    <string name="tl_counts_note">Counts only time ADiOS is open on screen, and resets at midnight. Setting a day to Unlimited leaves it untracked.</string>
     <string name="tl_tracking_off">Tracking off</string>
     <string name="tl_unlimited_today">Unlimited today - no budget set</string>
     <string name="tl_turn_on_to_track">Turn on the limit below to start tracking</string>
@@ -1414,6 +1414,11 @@
 
     <!-- Auth dialog -->
     <string name="au_sign_in_title">Sign in to YouTube Music</string>
+    <string name="au_sign_in_external_page">A sign-in step requested a page this app could not open. If you have approved the Google prompt, return to YouTube to finish signing in.</string>
+    <string name="au_sign_in_no_session">YouTube opened without completing sign-in. You can start a new sign-in or close this window.</string>
+    <string name="au_sign_in_return_blocked">YouTube requested an unsupported sign-in page again. You can start a new sign-in or close this window.</string>
+    <string name="au_restart_sign_in">Start a new sign-in</string>
+    <string name="au_return_to_youtube">Return to YouTube</string>
     <string name="au_sign_in_renderer_failed">The sign-in page stopped unexpectedly. Your app is still safe; reload the page to continue.</string>
     <string name="cd_close">Close</string>
 
@@ -1516,7 +1521,7 @@
     <string name="dv_many_videos">%1$d videos</string>
     <string name="dv_no_videos">No videos found on this device</string>
     <string name="dv_folder_empty">Nothing here any more</string>
-    <string name="dv_access_body">Play videos stored on your phone. Koda needs access to your video files.</string>
+    <string name="dv_access_body">Play videos stored on your phone. ADiOS needs access to your video files.</string>
     <string name="dv_allow_access">Allow access</string>
     <string name="dv_partial_access">Showing only the videos you selected.</string>
     <string name="dv_select_more">Select more</string>
@@ -1639,7 +1644,7 @@
     <string name="sm_empty_body">Import a list from another app, copy your YouTube account, or just tap Subscribe on any channel.</string>
     <string name="sm_import_failed">Import failed</string>
     <string name="sm_import_finished">Import finished</string>
-    <string name="sm_foreign_skipped">Channels from BiliBili, NicoNico and the like were skipped - Koda only plays YouTube.</string>
+    <string name="sm_foreign_skipped">Channels from BiliBili, NicoNico and the like were skipped - ADiOS only plays YouTube.</string>
 
     <!-- Player styles / home styles -->
     <string name="ps_style_classic">Classic</string>
@@ -1679,7 +1684,7 @@
     <string name="hvm_subs_feed_rate_limited_soon">YouTube is limiting requests from this network. Try again in a moment.</string>
     <string name="hvm_channel_feed_error">Couldn\'t load uploads from %1$s. Pull to try again.</string>
     <string name="hvm_import_empty">That file was empty or could not be opened.</string>
-    <string name="hvm_import_foreign">That file only had channels from services Koda can\'t play.</string>
+    <string name="hvm_import_foreign">That file only had channels from services ADiOS can\'t play.</string>
     <string name="hvm_import_no_channels">Couldn\'t find any channels in that file.</string>
     <string name="hvm_import_read">Couldn\'t read that file.</string>
     <string name="hvm_copy_empty">Your account has no subscriptions to copy.</string>
@@ -1719,7 +1724,7 @@
     <string name="ns_section_new">New</string>
     <string name="ns_section_earlier">Earlier</string>
     <string name="ns_section_kept">Kept on this device</string>
-    <string name="ns_section_kept_note">No longer in your YouTube inbox. Koda keeps the ones it has seen for 60 days.</string>
+    <string name="ns_section_kept_note">No longer in your YouTube inbox. ADiOS keeps the ones it has seen for 60 days.</string>
     <string name="ns_hide">Hide</string>
     <string name="ns_load_more_failed">Couldn\'t load older notifications</string>
     <plurals name="ns_hidden_restore">
@@ -1810,7 +1815,7 @@
     </plurals>
     <string name="lib_upload_ytm_partial">Uploaded %1$d of %2$d songs to YouTube Music.</string>
     <string name="lib_upload_ytm_failed">Couldn\'t upload to YouTube Music</string>
-    <string name="lib_hide_playlist">Hide from Koda</string>
+    <string name="lib_hide_playlist">Hide from ADiOS</string>
     <string name="pl_mode_only_video">Show only in video mode</string>
     <string name="pl_mode_only_music">Show only in music mode</string>
     <string name="pl_mode_also_video">Show in video mode too</string>
@@ -1818,8 +1823,8 @@
     <string name="lib_hidden_playlists">Hidden playlists</string>
     <string name="lib_hidden_count">%1$d hidden</string>
     <string name="lib_unhide">Unhide</string>
-    <string name="lib_hidden_explainer">These stay on your account. Koda just stops listing them.</string>
-    <string name="lib_playlist_hidden">Hidden from Koda</string>
+    <string name="lib_hidden_explainer">These stay on your account. ADiOS just stops listing them.</string>
+    <string name="lib_playlist_hidden">Hidden from ADiOS</string>
     <string name="lib_removed_from_library">Removed from your library</string>
     <string name="lib_load_failed_title">Couldn\'t load tracks</string>
     <string name="lib_load_failed_body">This playlist came back empty. Check your connection and try again.</string>
@@ -1865,7 +1870,7 @@
     <string name="action_undo">Undo</string>
     <string name="cd_in_playlist">In this playlist</string>
     <string name="about_licenses">Open-source licences</string>
-    <string name="about_licenses_subtitle">The libraries Koda is built on</string>
+    <string name="about_licenses_subtitle">The libraries ADiOS is built on</string>
     <string name="lib_from_video_mode">From video mode</string>
     <string name="vl_from_music_mode">From music mode</string>
     <string name="vpl_sorted">Playlist sorted</string>
@@ -2013,32 +2018,32 @@
     <!-- App Icon Customizer -->
     <string name="sp_app_icon">App icon</string>
     <string name="sp_app_icon_subtitle">Customize launcher icon style and colors</string>
-    <string name="app_icon_classic">Koda Classic</string>
-    <string name="app_icon_classic_desc">Deep purple with cream note &amp; neon lime spark</string>
+    <string name="app_icon_classic">ADiOS</string>
+    <string name="app_icon_classic_desc">Violet play button with a mint progress bar</string>
     <string name="app_icon_crimson">Crimson Beat</string>
-    <string name="app_icon_crimson_desc">Ruby red with rose note &amp; golden amber spark</string>
+    <string name="app_icon_crimson_desc">Ruby red with rose play button &amp; golden amber progress bar</string>
     <string name="app_icon_midnight">Midnight Cyber</string>
-    <string name="app_icon_midnight_desc">Stealth obsidian with glowing cyan note &amp; hot pink spark</string>
+    <string name="app_icon_midnight_desc">Stealth obsidian with glowing cyan play button &amp; hot pink progress bar</string>
     <string name="app_icon_emerald">Emerald Groove</string>
-    <string name="app_icon_emerald_desc">Botanical green with fresh mint note &amp; sun yellow spark</string>
+    <string name="app_icon_emerald_desc">Botanical green with fresh mint play button &amp; sun yellow progress bar</string>
     <string name="app_icon_sunset">Electric Sunset</string>
-    <string name="app_icon_sunset_desc">Sunset orange with peach note &amp; deep violet spark</string>
+    <string name="app_icon_sunset_desc">Sunset orange with peach play button &amp; deep violet progress bar</string>
     <string name="app_icon_ocean">Ocean Breeze</string>
-    <string name="app_icon_ocean_desc">Deep marine blue with ice-blue note &amp; coral spark</string>
+    <string name="app_icon_ocean_desc">Deep marine blue with ice-blue play button &amp; coral progress bar</string>
     <string name="app_icon_blossom">Pastel Blossom</string>
-    <string name="app_icon_blossom_desc">Dreamy lavender with pearl note &amp; bright sky blue spark</string>
+    <string name="app_icon_blossom_desc">Dreamy lavender with pearl play button &amp; bright sky blue progress bar</string>
     <string name="app_icon_monochrome">Monochrome</string>
-    <string name="app_icon_monochrome_desc">Minimalist noir with pure white note &amp; silver spark</string>
+    <string name="app_icon_monochrome_desc">Minimalist noir with pure white play button &amp; silver progress bar</string>
     <string name="app_icon_solar">Solar Gold</string>
-    <string name="app_icon_solar_desc">Golden honey with electric indigo spark</string>
+    <string name="app_icon_solar_desc">Golden honey with electric indigo progress bar</string>
     <string name="app_icon_section_presets">Launcher presets</string>
     <string name="app_icon_section_presets_sub">Changes the launcher icon on your home screen and app drawer</string>
     <string name="app_icon_section_studio">Icon Studio</string>
     <string name="app_icon_section_studio_sub">Personalize colors and preview how your icon looks</string>
     <string name="app_icon_shape_preview">Preview shape</string>
-    <string name="app_icon_color_blob">Aura color</string>
-    <string name="app_icon_color_note">Note color</string>
-    <string name="app_icon_color_dot">Accent spark</string>
+    <string name="app_icon_color_blob">Panel colour</string>
+    <string name="app_icon_color_note">Play button colour</string>
+    <string name="app_icon_color_dot">Progress colour</string>
     <string name="app_icon_color_bg">Background</string>
     <string name="app_icon_applied_notice">App icon updated. Some launchers take a moment to refresh.</string>
     <string name="app_icon_apply_failed">Android refused the icon change. Nothing was altered.</string>
@@ -2053,7 +2058,7 @@
     <string name="app_icon_shape_cookie">Cookie</string>
     <string name="app_icon_shape_clover">Clover</string>
     <string name="app_icon_custom_title">Custom style</string>
-    <string name="app_icon_launcher_note">Custom colors stay inside Koda. Your launcher shows the closest preset, %1$s.</string>
+    <string name="app_icon_launcher_note">Custom colors stay inside ADiOS. Your launcher shows the closest preset, %1$s.</string>
     <string name="app_icon_save_style">Save style</string>
     <string name="app_icon_save_style_title">Name this style</string>
     <string name="app_icon_save_style_hint">Style name</string>
@@ -2081,14 +2086,14 @@
     <string name="sp_nav_standard">Standard</string>
 
     <!-- Hub category explanations (long press) -->
-    <string name="si_hub_account">Connect a YouTube Music account to bring in your playlists, likes, history and subscriptions. Koda works fully signed out; signing in unlocks the personalised feeds.</string>
-    <string name="si_hub_appearance">Everything about how Koda looks and feels: theme, colors, app icon, display size, Home layout, navigation style and touch feedback.</string>
+    <string name="si_hub_account">Connect a YouTube Music account to bring in your playlists, likes, history and subscriptions. ADiOS works fully signed out; signing in unlocks the personalised feeds.</string>
+    <string name="si_hub_appearance">Everything about how ADiOS looks and feels: theme, colors, app icon, display size, Home layout, navigation style and touch feedback.</string>
     <string name="si_hub_player">Choose between eight now-playing designs and control how the player uses album artwork colors.</string>
     <string name="si_hub_playback">Song transitions, volume levelling, queue behavior, and streaming quality chosen per network.</string>
     <string name="si_hub_content">Switch between music and video mode, go fully offline, and tune Shorts, feeds and recommendations.</string>
     <string name="si_hub_subscriptions">Manage followed channels, choose whether they live on this device or your account, and how the feed refreshes.</string>
     <string name="si_hub_sponsorblock">Skips sponsor reads and other segments in videos automatically, using community-submitted timestamps. Off by default.</string>
-    <string name="si_hub_storage">Where downloads are kept, what gets cached for instant replays, and how much space Koda is allowed to use.</string>
+    <string name="si_hub_storage">Where downloads are kept, what gets cached for instant replays, and how much space ADiOS is allowed to use.</string>
     <string name="si_hub_notifications">Alerts for new uploads from channels you follow, and live status-bar progress for downloads and playback.</string>
     <string name="si_hub_local_library">Show music files already on this device alongside YouTube Music in your library.</string>
     <string name="si_hub_backup">Save settings, playlists, history and stats into one file you can restore on any device.</string>
@@ -2097,22 +2102,22 @@
     <!-- Individual setting explanations (long press) -->
     <string name="si_amoled">Uses pure black instead of dark gray in the dark theme. On OLED screens black pixels switch off entirely, which deepens contrast and saves battery.</string>
     <string name="si_ambient">Tints the app background with soft colors pulled from the album art of whatever is playing.</string>
-    <string name="si_app_icon">Pick a different look for Koda\'s icon on your home screen from a set of shape and color presets.</string>
+    <string name="si_app_icon">Pick a different look for ADiOS\'s icon on your home screen from a set of shape and color presets.</string>
     <string name="si_display_size">Scales the whole interface up or down without touching your system font size. You preview the change before it applies.</string>
-    <string name="si_rotate_with_device">Lets Koda turn sideways with your phone, with a layout made for landscape: navigation on the side and a player that puts the artwork beside its controls. Your system rotation lock still applies. Tablets and unfolded foldables always rotate.</string>
+    <string name="si_rotate_with_device">Lets ADiOS turn sideways with your phone, with a layout made for landscape: navigation on the side and a player that puts the artwork beside its controls. Your system rotation lock still applies. Tablets and unfolded foldables always rotate.</string>
     <string name="si_spotlight">Two Home designs showing the same content. Classic leads with a large hero and carousels; Spotlight is a denser grid of shortcuts, quick picks and artwork shelves.</string>
     <string name="si_nav_bar">The floating toolbar hides while you scroll down and returns when you scroll up. The standard bar is a fixed Material 3 navigation bar with labels.</string>
-    <string name="si_haptics">How strongly Koda vibrates in response to touch: drags, toggles, skips and taps. Rich uses the full vocabulary; Subtle keeps only the moments that matter.</string>
+    <string name="si_haptics">How strongly ADiOS vibrates in response to touch: drags, toggles, skips and taps. Rich uses the full vocabulary; Subtle keeps only the moments that matter.</string>
     <string name="si_artwork_colors">Tints the player\'s controls and background, and a playlist or album page, with colors pulled from the cover instead of the app theme.</string>
     <string name="si_crossfade">How one song hands over to the next. AutoMix analyses tempo and silence to blend compatible songs; Manual always overlaps by a fixed time; Off changes tracks cleanly.</string>
     <string name="si_normalize">Evens out loudness between songs, so a quiet acoustic track and a loudly mastered one play at a similar level.</string>
-    <string name="si_discord">Shows the song playing in Koda on your Discord profile, with its cover and a progress bar. Needs the Discord app installed and signed in, and no Koda account. It comes down a minute after you pause, and never shows while Incognito is on. Videos are never shown.</string>
-    <string name="si_auto_queue">When your queue runs out, Koda keeps the music going with similar songs instead of stopping.</string>
+    <string name="si_discord">Shows the song playing in ADiOS on your Discord profile, with its cover and a progress bar. Needs the Discord app installed and signed in, and no ADiOS account. It comes down a minute after you pause, and never shows while Incognito is on. Videos are never shown.</string>
+    <string name="si_auto_queue">When your queue runs out, ADiOS keeps the music going with similar songs instead of stopping.</string>
     <string name="si_music_history">Keeps a log on this device of the songs you play. It powers your stats and recently played. Separate from your YouTube account\'s history.</string>
-    <string name="si_frame_interpolation">Video frame interpolation. For each pair of frames Koda works out how things moved and draws the frames in between on the GPU, so a 24, 30 or 60 fps video reaches the screen at a steady 60, 90 or 120 fps. Where it cannot find a good match, such as at a scene cut, it repeats the nearer real frame rather than inventing one. Turning it on here adds a Smooth motion switch to the video player\'s settings, which starts on and remembers what you last chose.</string>
-    <string name="si_hdr">When a video has an HDR version and your screen supports it, Koda plays the HDR one. Richer colors, but more data and battery.</string>
+    <string name="si_frame_interpolation">Video frame interpolation. For each pair of frames ADiOS works out how things moved and draws the frames in between on the GPU, so a 24, 30 or 60 fps video reaches the screen at a steady 60, 90 or 120 fps. Where it cannot find a good match, such as at a scene cut, it repeats the nearer real frame rather than inventing one. Turning it on here adds a Smooth motion switch to the video player\'s settings, which starts on and remembers what you last chose.</string>
+    <string name="si_hdr">When a video has an HDR version and your screen supports it, ADiOS plays the HDR one. Richer colors, but more data and battery.</string>
     <string name="si_pip_buttons">Android shows three buttons in the picture-in-picture window, so this picks what sits either side of play and pause.</string>
-    <string name="si_brightness">Koda remembers the brightness you drag to in fullscreen video and reapplies it next time, instead of resetting to the system level.</string>
+    <string name="si_brightness">ADiOS remembers the brightness you drag to in fullscreen video and reapplies it next time, instead of resetting to the system level.</string>
     <string name="si_local_only">Cuts all internet use. Only downloads and files on this device play; search, streaming and every YouTube surface stay off until you switch back.</string>
     <string name="si_home_mode_toggle">Shows a music/video switch in the Home header so you can change modes without opening Settings.</string>
     <string name="si_timed_comments">Shows comments pinned to the moment they talk about, floating above the seek bar as the video plays.</string>
@@ -2122,8 +2127,8 @@
     <string name="si_compact_video_home">Smaller video cards in the video Home feed, so more fit on one screen.</string>
     <string name="si_related_videos">The suggestions under a playing video. Turning them off removes the distraction; playlists and queues keep working.</string>
     <string name="si_inline_previews">A card you stop on starts playing where it sits, without sound and without opening it. One preview at a time, and never on mobile data or with Data Saver on. Off by default, because a feed that moves on its own spends battery and data you did not ask it to.</string>
-    <string name="si_not_interested">Everything you have told Koda to stop recommending - hidden videos and blocked channels. Anything can be un-hidden here.</string>
-    <string name="si_private_downloads">Stores downloads inside Koda\'s private folder, invisible to other apps and the gallery, instead of the shared Downloads/Koda folder.</string>
+    <string name="si_not_interested">Everything you have told ADiOS to stop recommending - hidden videos and blocked channels. Anything can be un-hidden here.</string>
+    <string name="si_private_downloads">Stores downloads inside ADiOS\'s private folder, invisible to other apps and the gallery, instead of the shared Downloads/Koda folder.</string>
     <string name="si_cache_music">Keeps recently streamed songs on disk so replays start instantly and cost no data. The oldest entries are evicted when the limit below is reached.</string>
     <string name="si_cache_videos">Keeps recently streamed video temporarily for smooth scrubbing and instant replays. It clears itself a few minutes after you stop watching.</string>
     <string name="si_cache_shorts">Caches Shorts you watch so swiping back replays them instantly.</string>
@@ -2133,19 +2138,19 @@
     <string name="si_subs_target">Where the Subscribe button saves a new channel: on this device only, invisible to YouTube, or on your YouTube account.</string>
     <string name="si_load_local_songs">Scans this device for music files and shows them in your library next to YouTube Music. Needs the audio files permission.</string>
     <string name="si_compat_scan">Reads music files directly from storage instead of Android\'s media index. Fixes songs missing on HyperOS and MIUI, but needs the all-files permission.</string>
-    <string name="si_battery">Aggressive battery savers kill background playback. This asks Android to leave Koda running while music plays.</string>
-    <string name="si_upload_notifications">Koda periodically checks followed channels in the background and notifies you about new uploads. Uses a little battery and data.</string>
+    <string name="si_battery">Aggressive battery savers kill background playback. This asks Android to leave ADiOS running while music plays.</string>
+    <string name="si_upload_notifications">ADiOS periodically checks followed channels in the background and notifies you about new uploads. Uses a little battery and data.</string>
     <string name="si_live_download">Shows download progress as a Live Update chip in the status bar while a transfer runs.</string>
     <string name="si_live_playback">Shows the playing song as a Live Update chip in the status bar.</string>
-    <string name="si_time_limit">Set a daily usage budget for Koda. When it runs out, the app locks until the next day.</string>
-    <string name="si_watch_history_account">When on, videos you watch in Koda are added to your YouTube account\'s watch history, exactly as if you watched on youtube.com.</string>
+    <string name="si_time_limit">Set a daily usage budget for ADiOS. When it runs out, the app locks until the next day.</string>
+    <string name="si_watch_history_account">When on, videos you watch in ADiOS are added to your YouTube account\'s watch history, exactly as if you watched on youtube.com.</string>
     <string name="sp_motion_artwork">Motion artwork</string>
     <string name="sp_motion_artwork_sub">Animate supported album covers in the full player</string>
     <string name="sp_motion_artwork_wifi">Motion artwork on Wi-Fi only</string>
     <string name="sp_motion_artwork_wifi_sub">Use unmetered Wi-Fi for cover lookups and animation</string>
     <string name="sp_waveform">Waveform seek bar</string>
     <string name="sp_waveform_sub">Show the whole song\'s loudness along the progress bar</string>
-    <string name="si_waveform">Koda reads the song\'s own audio and draws the whole track, so you can see the quiet intro and the loud chorus before you reach them. The bars appear as the song loads and then stay put. Files on your device are measured instantly. A song streamed from YouTube is measured using the same audio it is about to play, so it costs no extra data unless you skip away from it, and the next song in the queue is measured ahead so its bars are ready when it starts. This works on mobile data too. With music caching off the audio cannot be kept, so measuring a streamed song downloads it a second time. Local Only limits it to songs already on your device or in the cache. Measurements are a cache rather than something backed up, and no permission is needed.</string>
+    <string name="si_waveform">ADiOS reads the song\'s own audio and draws the whole track, so you can see the quiet intro and the loud chorus before you reach them. The bars appear as the song loads and then stay put. Files on your device are measured instantly. A song streamed from YouTube is measured using the same audio it is about to play, so it costs no extra data unless you skip away from it, and the next song in the queue is measured ahead so its bars are ready when it starts. This works on mobile data too. With music caching off the audio cannot be kept, so measuring a streamed song downloads it a second time. Local Only limits it to songs already on your device or in the cache. Measurements are a cache rather than something backed up, and no permission is needed.</string>
     <string name="sp_motion_artwork_quality">Motion artwork quality</string>
     <string name="sp_motion_artwork_quality_sub_saver">Around 360px. Lowest data use.</string>
     <string name="sp_motion_artwork_quality_sub_balanced">Around 480px. Low data use.</string>
@@ -2166,7 +2171,7 @@
     <string name="sp_visualizer_density_hint">How many bars the strip draws</string>
     <string name="sp_visualizer_sensitivity">Sensitivity</string>
     <string name="sp_visualizer_sensitivity_hint">How strongly quiet passages move the strip</string>
-    <string name="si_visualizer">Shows an animated strip under the progress row in every expanded player style. It reads the audio Koda is already playing, so it needs no microphone permission and records nothing. It dances while music plays and settles when paused, follows the app colors, and stands still under reduced motion or Battery Saver.</string>
+    <string name="si_visualizer">Shows an animated strip under the progress row in every expanded player style. It reads the audio ADiOS is already playing, so it needs no microphone permission and records nothing. It dances while music plays and settles when paused, follows the app colors, and stands still under reduced motion or Battery Saver.</string>
     <string name="cd_visualizer">Audio visualizer</string>
     <string name="section_releases">Releases</string>
     <string name="lyrics_settings_title">Lyrics</string>
@@ -2213,9 +2218,9 @@
     <string name="lastfm_fill_album_sub">When a song has no album, look it up on Last.fm so the scrobble is complete</string>
     <string name="lastfm_switch_detail">Sync music plays while enabled. Turning off stops requests and clears unsent plays.</string>
     <string name="lastfm_off_hero">Your music, your choice</string>
-    <string name="lastfm_off_detail">Off by default. Koda works fully without a Last.fm account. Incognito and Local Only also pause Last.fm.</string>
+    <string name="lastfm_off_detail">Off by default. ADiOS works fully without a Last.fm account. Incognito and Local Only also pause Last.fm.</string>
     <string name="lastfm_connect">Connect your account</string>
-    <string name="lastfm_login_detail">Sign in securely in your browser, approve access, then return to Koda. Your Last.fm password stays in the browser.</string>
+    <string name="lastfm_login_detail">Sign in securely in your browser, approve access, then return to ADiOS. Your Last.fm password stays in the browser.</string>
     <string name="lastfm_key">API key</string>
     <string name="lastfm_secret">Shared secret</string>
     <string name="lastfm_secret_detail">Scrobbling needs both your API key and shared secret, followed by account authorization. Credentials are stored encrypted on this device.</string>
@@ -2254,11 +2259,11 @@
     <string name="lastfm_error_code">Last.fm could not complete the request (code %1$d). Please retry.</string>
     <string name="lastfm_account_tab">Account</string>
     <string name="lastfm_welcome_title">A home for your listening</string>
-    <string name="lastfm_welcome_body">See your listening story take shape. Connect Last.fm to keep a record of the music you play in Koda.</string>
+    <string name="lastfm_welcome_body">See your listening story take shape. Connect Last.fm to keep a record of the music you play in ADiOS.</string>
     <string name="lastfm_get_started">Set up Last.fm</string>
     <string name="lastfm_loading_history">Loading your listening history</string>
     <string name="lastfm_history_empty_title">Your next listen starts here</string>
-    <string name="lastfm_history_empty_body">Your recent Last.fm plays will appear here after syncing. Play a song in Koda to start adding to your history.</string>
+    <string name="lastfm_history_empty_body">Your recent Last.fm plays will appear here after syncing. Play a song in ADiOS to start adding to your history.</string>
     <string name="lastfm_today">Today</string>
     <string name="lastfm_yesterday">Yesterday</string>
     <string name="lastfm_history_limit">Your 20 most recent Last.fm plays</string>
@@ -2271,7 +2276,7 @@
     <string name="lastfm_member_since">Member since</string>
     <string name="lastfm_how_it_works">Listening and privacy</string>
     <string name="lastfm_scrobble_definition">What is a scrobble?</string>
-    <string name="lastfm_scrobble_explanation">A record of a song you listened to. Koda sends one after half the song or four minutes, whichever comes first. Songs must be longer than 30 seconds. Videos are excluded.</string>
+    <string name="lastfm_scrobble_explanation">A record of a song you listened to. ADiOS sends one after half the song or four minutes, whichever comes first. Songs must be longer than 30 seconds. Videos are excluded.</string>
     <string name="lastfm_privacy_title">You stay in control</string>
     <string name="lastfm_privacy_body">Incognito and Local Only pause Last.fm. Turn it off to stop sending plays, or disconnect to erase the saved account from this device.</string>
     <string name="lastfm_pro">Last.fm Pro</string>
@@ -2382,7 +2387,7 @@
         <item quantity="other">%d entries were from services other than YouTube and were skipped.</item>
     </plurals>
     <string name="spotify_import_title">Import from Spotify</string>
-    <string name="spotify_import_intro">Paste a Spotify playlist or album link. Koda finds the same songs on YouTube Music and makes a playlist of them. Nothing is played from Spotify.</string>
+    <string name="spotify_import_intro">Paste a Spotify playlist or album link. ADiOS finds the same songs on YouTube Music and makes a playlist of them. Nothing is played from Spotify.</string>
     <string name="spotify_import_link_hint">Spotify playlist or album link</string>
     <string name="spotify_import_find">Find songs</string>
     <string name="spotify_import_load_failed">Couldn\'t read that playlist</string>
@@ -2390,7 +2395,7 @@
     <string name="spotify_import_progress">Finding songs on YouTube Music: %1$d of %2$d</string>
     <string name="spotify_import_result">%1$d of %2$d songs found. Only exact matches are added.</string>
     <string name="spotify_import_truncated">Spotify only shares the first 100 songs of a playlist. Longer playlists stop there.</string>
-    <string name="spotify_import_rate_limited">YouTube asked Koda to slow down, so the search stopped early. You can save what was found and try the rest later.</string>
+    <string name="spotify_import_rate_limited">YouTube asked ADiOS to slow down, so the search stopped early. You can save what was found and try the rest later.</string>
     <string name="spotify_import_no_match">No exact match · %1$s</string>
     <string name="spotify_import_matching">Finding songs…</string>
     <string name="spotify_import_description">Imported from Spotify</string>
@@ -2813,4 +2818,5 @@
     <string name="recap_share_saved">Saved</string>
     <string name="recap_share_failed">Couldn\'t make the image. Try again.</string>
     <string name="recap_share_footer">KODA RECAP</string>
+    <string name="vp_reset_zoom">Reset video zoom</string>
 </resources>

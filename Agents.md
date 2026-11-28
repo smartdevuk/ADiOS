@@ -1,5 +1,7 @@
 # AGENTS.md
 
+For the ADiOS fork, use `smartdevuk/ADiOS` and its default branch `main`. The build, issue reporting and release instructions for the fork are in [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ci.md](docs/ci.md). The Koda notes below refer to the upstream project’s architecture, branches, releases and development environment.
+
 **`CLAUDE.md` in the repository root is the source of truth for every coding agent working here. Read it first, and treat it as authoritative over this file.**
 
 It carries the operating rules, the architecture, the invariants, the silent failure modes, the settled decisions that should not be re-litigated, the InnerTube probe-first workflow, and the docs/issue-tracking discipline. Everything an agent needs to work in this repository is there.

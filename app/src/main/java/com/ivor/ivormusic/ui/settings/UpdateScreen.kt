@@ -154,7 +154,7 @@ fun UpdateScreen(
         }
         result = UpdateResult.Checking
         result = repository.checkForUpdate(
-            repoPath = BuildConfig.GITHUB_REPO,
+            repoPath = BuildConfig.UPDATE_REPO,
             currentVersion = BuildConfig.VERSION_NAME,
             forceRefresh = checkRequest > 0,
         )

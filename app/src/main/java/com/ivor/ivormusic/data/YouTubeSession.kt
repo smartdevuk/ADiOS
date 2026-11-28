@@ -1,6 +1,10 @@
 package com.ivor.ivormusic.data
 
+import okhttp3.CacheControl
 import okhttp3.Cookie
+import okhttp3.HttpUrl
+import okhttp3.Request
+import java.io.IOException
 
 /**
  * The login a request is being sent for.
@@ -33,10 +37,35 @@ internal data class YouTubeSession(
     override fun toString(): String = "YouTubeSession(profileId=$profileId, generation=$generation)"
 }
 
-/** Hosts whose Set-Cookie headers belong to the account session. */
-internal fun isSessionCookieHost(host: String): Boolean =
-    host == "youtube.com" || host.endsWith(".youtube.com") ||
-        host == "google.com" || host.endsWith(".google.com")
+// These are the YouTube web origins used by the account APIs, extractor and watch
+// history pings. A media CDN, Google API, image host or login host needs no copy
+// of the YouTube website cookie jar.
+private val sessionHosts = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "s.youtube.com")
+
+internal fun HttpUrl.acceptsYouTubeSession(): Boolean =
+    isHttps && port == 443 && encodedUsername.isEmpty() && encodedPassword.isEmpty() &&
+        host in sessionHosts
+
+internal fun isYouTubeAccountHeader(name: String): Boolean =
+    name.equals("Cookie", ignoreCase = true) || name.equals("Authorization", ignoreCase = true) ||
+        name.equals("X-Goog-AuthUser", ignoreCase = true) || name.equals("X-Goog-PageId", ignoreCase = true)
+
+private val privateRequestCache = CacheControl.Builder().noCache().noStore().build()
+
+/** Keep the request headers, authenticated pages and Set-Cookie responses out of the shared HTTP disk cache. */
+internal fun Request.Builder.withYouTubeSession(session: YouTubeSession): Request.Builder =
+    header("Cookie", session.cookies)
+        .cacheControl(privateRequestCache)
+        .tag(YouTubeSession::class.java, session)
+
+/** Check each actual network hop, including follow-up requests created inside OkHttp. */
+internal fun checkSessionDestination(initial: HttpUrl, destination: HttpUrl) {
+    if (!initial.acceptsYouTubeSession() || !destination.acceptsYouTubeSession() ||
+        initial.host != destination.host
+    ) {
+        throw IOException("Refused to send a YouTube session to a different origin")
+    }
+}
 
 /**
  * Refreshes only. A blank or already-expired cookie is a deletion, and applying

@@ -27,7 +27,6 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
@@ -106,7 +105,6 @@ internal fun AccountSettingsPage(
     saveVideoHistory: Boolean,
     onSaveVideoHistoryToggle: (Boolean) -> Unit,
     onShowAuthDialog: () -> Unit,
-    onShowCookieSheet: () -> Unit,
     onSignOut: () -> Unit,
     /** Sign into another account as a new profile. The host clears the web login first. */
     onAddYouTubeAccount: () -> Unit,
@@ -252,13 +250,6 @@ internal fun AccountSettingsPage(
                 SettingsCard {
                     if (signedIn) {
                         SettingsRow(
-                            icon = Icons.Rounded.Cookie,
-                            title = stringResource(R.string.sp_replace_session_cookies),
-                            subtitle = stringResource(R.string.sp_replace_session_cookies_sub),
-                            onClick = onShowCookieSheet,
-                            showChevron = true
-                        )
-                        SettingsRow(
                             icon = Icons.AutoMirrored.Rounded.Logout,
                             title = stringResource(R.string.sign_out),
                             subtitle = stringResource(R.string.sp_sign_out_sub),
@@ -272,13 +263,6 @@ internal fun AccountSettingsPage(
                             title = stringResource(R.string.sp_connect_youtube_music),
                             subtitle = stringResource(R.string.sp_connect_youtube_music_sub),
                             onClick = onShowAuthDialog,
-                            showChevron = true
-                        )
-                        SettingsRow(
-                            icon = Icons.Rounded.Cookie,
-                            title = stringResource(R.string.sp_sign_in_cookies),
-                            subtitle = stringResource(R.string.sp_sign_in_cookies_sub),
-                            onClick = onShowCookieSheet,
                             showChevron = true
                         )
                     }

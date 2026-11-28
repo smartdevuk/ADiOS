@@ -1,11 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: Telegram chat
-    url: https://t.me/ivorisnoob_chat
-    about: Questions, help with a problem, beta builds and general discussion. Faster than an issue for anything that is not a bug report.
-  - name: Roadmap
-    url: https://github.com/Ivorisnoob/Koda/blob/main/ROADMAP.md
-    about: What is planned, what is deliberately out of scope, and the known defects already being tracked.
-  - name: Contributing guide
-    url: https://github.com/Ivorisnoob/Koda/blob/main/CONTRIBUTING.md
-    about: Setting up the project and opening a pull request.
+  - name: Security reports
+    url: https://github.com/smartdevuk/ADiOS/blob/main/SECURITY.md
+    about: How to report an ADiOS security problem privately.

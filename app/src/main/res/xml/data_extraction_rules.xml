@@ -1,21 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The embedded browser has its own cookie store outside SharedPreferences. -->
 <data-extraction-rules>
     <cloud-backup>
-        <exclude domain="sharedpref" path="yt_music_session.xml"/>
-        <exclude domain="sharedpref" path="lastfm_private.xml"/>
-        <exclude domain="sharedpref" path="lastfm_hint.xml"/>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="yt_music_session.xml" />
+        <exclude domain="sharedpref" path="ivor_visitor_data.xml" />
+        <exclude domain="sharedpref" path="lastfm_private.xml" />
+        <exclude domain="sharedpref" path="lastfm_hint.xml" />
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="file" path="logs" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="yt_music_session.xml"/>
-        <exclude domain="sharedpref" path="lastfm_private.xml"/>
-        <exclude domain="sharedpref" path="lastfm_hint.xml"/>
+        <exclude domain="sharedpref" path="yt_music_session.xml" />
+        <exclude domain="sharedpref" path="ivor_visitor_data.xml" />
+        <exclude domain="sharedpref" path="lastfm_private.xml" />
+        <exclude domain="sharedpref" path="lastfm_hint.xml" />
+        <exclude domain="root" path="app_webview" />
+        <exclude domain="file" path="logs" />
     </device-transfer>
 </data-extraction-rules>

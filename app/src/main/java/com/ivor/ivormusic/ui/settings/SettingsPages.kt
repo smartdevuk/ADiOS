@@ -173,7 +173,7 @@ internal fun AppearanceSettingsPage(
     onAmoledThemeToggle: (Boolean) -> Unit,
     onBack: () -> Unit
 ) {
-    val paletteName = if (colorPalette == ThemePreferences.DEFAULT_COLOR_PALETTE) {
+    val paletteName = if (colorPalette == com.ivor.ivormusic.ui.theme.DYNAMIC_PALETTE_ID) {
         "Dynamic (from wallpaper)"
     } else {
         com.ivor.ivormusic.ui.theme.findPalette(colorPalette)?.name ?: "Dynamic"
@@ -196,7 +196,7 @@ internal fun AppearanceSettingsPage(
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
                         title = stringResource(R.string.sp_color_palette),
-                        subtitle = if (colorPalette == ThemePreferences.DEFAULT_COLOR_PALETTE ||
+                        subtitle = if (colorPalette == com.ivor.ivormusic.ui.theme.DYNAMIC_PALETTE_ID ||
                             colorPalette == "black" || colorPalette == "white") paletteName
                         else "$paletteName · ${stringResource(paletteStyle.labelRes)}",
                         onClick = onNavigateToColorPalette,
@@ -3068,7 +3068,7 @@ internal fun AdvancedSettingsPage(
                     SettingsRow(
                         icon = Icons.Rounded.DirectionsCar,
                         title = "Android Auto",
-                        subtitle = "Koda missing from your car? Start here",
+                        subtitle = stringResource(R.string.auto_help_subtitle),
                         onClick = onOpenAutoHelp,
                         showChevron = true
                     )

@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+For the ADiOS fork, use `smartdevuk/ADiOS` and its default branch `main`. The build, issue reporting and release instructions for the fork are in [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ci.md](docs/ci.md). The Koda notes below refer to the upstream project’s architecture, branches, releases and development environment.
+
 Guidance for Claude Code in this repository. **This file is the source of truth**; `Agents.md` points here. It is deliberately short: it holds the rules, the invariants, the silent-failure index and a summary of every area. **The full reasoning, measurements and scars live in `docs/`, one file per area - read the relevant file before changing code in that area.** They are not imported, so nothing there costs context until you open it.
 
 Markers: **[verified <month year>]** probed live, trust until YouTube changes; **[judgement]** a design call, argue with the reason; **[scar]** broke in production once, do not undo without understanding it; **[drifts]** counts and line numbers, re-derive before quoting. Full legend: `docs/workflow.md`.

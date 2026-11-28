@@ -8,6 +8,7 @@ import com.ivor.ivormusic.data.ThemePreferences
 import com.ivor.ivormusic.data.YouTubeAuthUtils
 import com.ivor.ivormusic.data.YouTubeRequestLedger
 import com.ivor.ivormusic.data.YouTubeSession
+import com.ivor.ivormusic.data.withYouTubeSession
 import com.ivor.ivormusic.data.stream.VisitorIdentity
 import com.ivor.ivormusic.util.KLog
 import java.io.File
@@ -59,7 +60,7 @@ internal class YouTubeHttp(
         // endpoint quietly answers as signed out. A *network* interceptor
         // because the rotation often rides on a 302 inside the chain, which an
         // application interceptor never sees. See SessionRefreshInterceptor.
-        .addNetworkInterceptor(SessionRefreshInterceptor(sessionManager))
+        .addNetworkInterceptor(SessionRefreshInterceptor(sessionManager::mergeResponseCookies))
         .apply { httpCache(context)?.let { cache(it) } }
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -221,11 +222,11 @@ internal fun Request.Builder.authenticate(
     origin: String = "https://music.youtube.com",
 ): Request.Builder {
     if (session == null) return this
-    addHeader("Cookie", session.cookies)
+    withYouTubeSession(session)
     YouTubeAuthUtils.getAuthorizationHeader(session.cookies, origin)?.let {
         addHeader("Authorization", it)
         addHeader("X-Goog-AuthUser", "0")
     }
     session.pageId?.let { addHeader("X-Goog-PageId", it) }
-    return tag(YouTubeSession::class.java, session)
+    return this
 }

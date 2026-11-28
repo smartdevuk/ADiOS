@@ -141,6 +141,7 @@ import com.ivor.ivormusic.data.PlayerStyle
 import com.ivor.ivormusic.ui.components.MusicVideoToggle
 import com.ivor.ivormusic.ui.components.navBarScrub
 import com.ivor.ivormusic.ui.components.navBarScrubItem
+import com.ivor.ivormusic.ui.components.NavigationDrag
 import com.ivor.ivormusic.ui.components.MusicVideoToggleState
 import com.ivor.ivormusic.ui.components.rememberMusicVideoToggleState
 import com.ivor.ivormusic.ui.components.rememberPermissionState
@@ -740,7 +741,7 @@ fun HomeScreen(
     val updateLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val currentLocalOnly by rememberUpdatedState(localOnly)
     LaunchedEffect(updateLifecycleOwner) {
-        if (BuildConfig.DEBUG) return@LaunchedEffect
+        if (BuildConfig.DEBUG || BuildConfig.UPDATE_REPO.isBlank()) return@LaunchedEffect
         var lastCheckAtMs = 0L
         updateLifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             val now = android.os.SystemClock.elapsedRealtime()
@@ -748,7 +749,7 @@ fun HomeScreen(
             if (lastCheckAtMs != 0L && now - lastCheckAtMs < UPDATE_RECHECK_MS) return@repeatOnLifecycle
             lastCheckAtMs = now
             val result = updateRepository.checkForUpdate(
-                repoPath = BuildConfig.GITHUB_REPO,
+                repoPath = BuildConfig.UPDATE_REPO,
                 currentVersion = BuildConfig.VERSION_NAME
             )
             updateResult = result
@@ -1065,11 +1066,15 @@ fun HomeScreen(
                 if (nonExpressiveNavigationBar || useRail || !barHidesOnScroll) Modifier
                 else Modifier.nestedScroll(floatingToolbarScrollBehavior)
             )
-            .nestedScroll(shelfEdgeFlick)
+            // Only music Home hands a shelf's unused fling on to the tabs.
+            // A video shelf can receive the horizontal component of a
+            // diagonal feed scroll after the vertical list has taken its part.
+            .then(if (videoMode) Modifier else Modifier.nestedScroll(shelfEdgeFlick))
             .pointerInput(selectedTab, videoMode, gestureTabIds) {
                 val minDistancePx = with(gestureDensity) { 96.dp.toPx() }
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    val drag = NavigationDrag(viewConfiguration.touchSlop)
                     // A drag that ended without a fling never reaches
                     // onPostFling, so each gesture starts from a clean slate.
                     shelfEdgeFlick.reset()
@@ -1098,6 +1103,10 @@ fun HomeScreen(
                             totalX += change.position.x - change.previousPosition.x
                             totalY += change.position.y - change.previousPosition.y
                         }
+                        if (drag.update(totalX, totalY) == NavigationDrag.Axis.Across) {
+                            aborted = true
+                            break
+                        }
                         endTime = event.changes.firstOrNull()?.uptimeMillis ?: endTime
                         if (event.changes.all { !it.pressed }) break
                     }
@@ -1105,7 +1114,7 @@ fun HomeScreen(
                     val duration = endTime - startTime
                     if (duration in 1..400 &&
                         kotlin.math.abs(totalX) >= minDistancePx &&
-                        kotlin.math.abs(totalX) >= 1.5f * kotlin.math.abs(totalY)
+                        drag.axis == NavigationDrag.Axis.Along
                     ) {
                         flickToTab(totalX < 0f)
                     }

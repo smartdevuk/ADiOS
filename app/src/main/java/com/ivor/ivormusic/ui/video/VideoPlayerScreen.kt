@@ -48,7 +48,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -77,6 +76,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -182,7 +182,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import com.ivor.ivormusic.data.SponsorSegment
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -460,16 +459,8 @@ fun FullscreenPlayerContent(
      * actions move to a row of their own underneath the title.
      */
     compactChrome: Boolean = false,
-    /**
-     * Pinch-to-zoom: fill the screen (crop) vs fit inside it.
-     *
-     * Hoisted to the caller and keyed on the video id there, so opening a new
-     * video always starts fitted rather than inheriting the last video's crop.
-     * The caller also owns [zoomToFillAvailable]; a request arriving while the
-     * crop would exceed it is ignored rather than stored.
-     */
+    /** The optional fill preset in playback settings. Pinching magnifies either preset. */
     isZoomedToFill: Boolean = false,
-    onZoomedToFillChange: (Boolean) -> Unit = {},
     /**
      * False when filling would crop past [MAX_ACCEPTABLE_CROP] - a portrait
      * source in a landscape window - so those keep their letterbox. True for
@@ -538,19 +529,6 @@ fun FullscreenPlayerContent(
         if (showPipButton) {
             PlayerPipButton(onClick = onPipClick, shapes = stableShapes)
         }
-
-        if (showFullscreenButton) {
-            FilledIconButton(
-                onClick = onFullscreenToggle,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f),
-                    contentColor = MaterialTheme.colorScheme.onMediaScrim
-                ),
-                shapes = stableShapes
-            ) {
-                Icon(Icons.Rounded.FullscreenExit, "Exit Fullscreen")
-            }
-        }
     }
 
     // The requested mode only takes while the crop stays acceptable. A late
@@ -578,12 +556,7 @@ fun FullscreenPlayerContent(
         }
     }
 
-    // The gesture detector is keyed on stable flags rather than this lambda
-    // (see PlayerGestureSurface), so it must only close over state holders -
-    // never the availability boolean itself, which arrives after the first
-    // frame decodes.
-    val zoomAvailableNow by rememberUpdatedState(zoomToFillAvailable)
-    val zoomChangeNow by rememberUpdatedState(onZoomedToFillChange)
+    val magnifier = rememberPlayerMagnifier(videoId)
 
     // The lock's own transient UI. The flag itself is the host's: it clears on
     // leaving fullscreen, and it takes the chrome with it, so it cannot live
@@ -672,12 +645,7 @@ fun FullscreenPlayerContent(
         // so it can reveal the unlock badge rather than do nothing at all.
         touchLocked = screenLocked,
         onLockedSurfaceTap = { revealUnlockBadge() },
-        onZoomedToFillChange = { want ->
-            // Pinching closed always lands: fit is available everywhere. A
-            // pinch open past the crop threshold is ignored rather than
-            // stored, so a later rotation cannot surface a stale request.
-            if (!want || zoomAvailableNow) zoomChangeNow(want)
-        },
+        magnifier = magnifier,
         zoomPillMode = zoomPillMode,
         onSpeedBoostStart = {
             speedBeforeBoost = exoPlayer.playbackParameters.speed
@@ -712,6 +680,7 @@ fun FullscreenPlayerContent(
                 }
                 // After the bind and the mode: setPlayer resets the frame's shape.
                 playerView.keepKnownAspectRatio(videoAspectRatio)
+                magnifier.bind(playerView)
             },
             // Hand the surface back before this view is destroyed - the same
             // ExoPlayer is also rendered by the mini and PiP PlayerViews.
@@ -899,11 +868,7 @@ fun FullscreenPlayerContent(
                             content = topBarActions
                         )
 
-                        // Portrait: the readout takes a line of its own so the
-                        // seek bar can have the full width. Flanking labels cost
-                        // it roughly two fifths of a phone's short edge, which
-                        // left the bar too short to scrub accurately and pushed
-                        // the total hard against the end of the track.
+                        // Keep the time above the timeline on narrow screens.
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -935,13 +900,35 @@ fun FullscreenPlayerContent(
                                 )
                             }
                         }
+                    } else if (chapters.isNotEmpty()) {
+                        ChapterTitleChip(
+                            chapters = chapters,
+                            currentPositionMs = currentPosition,
+                            onClick = onOpenChapters
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(if (compactChrome) 8.dp else 16.dp)
+                    ) {
+                        // A live stream's position is an offset into the DVR
+                        // window, not a place in a video, so the elapsed
+                        // readout means nothing to the viewer.
+                        if (!compactChrome && !isLive) {
+                            Text(
+                                formatDuration(currentPosition),
+                                color = MaterialTheme.colorScheme.onMediaScrim,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
 
                         PlayerSeekBar(
                             mediaId = videoId,
                             progress = progress,
                             bufferedProgress = bufferedProgress,
                             onSeek = onSeek,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.weight(1f),
                             chapters = chapters,
                             sponsorSegments = sponsorSegments,
                             durationMs = duration,
@@ -949,65 +936,28 @@ fun FullscreenPlayerContent(
                             showSeekPreview = !isLive,
                             onScrubbingChanged = onScrubbingChanged,
                         )
-                    } else {
-                        if (chapters.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                ChapterTitleChip(
-                                    chapters = chapters,
-                                    currentPositionMs = currentPosition,
-                                    onClick = onOpenChapters
-                                )
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            // A live stream's position is an offset into the DVR
-                            // window, not a place in a video, so the elapsed
-                            // readout means nothing to the viewer.
-                            if (!isLive) {
-                                Text(
-                                    formatDuration(currentPosition),
-                                    color = MaterialTheme.colorScheme.onMediaScrim,
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
 
-                            PlayerSeekBar(
-                                mediaId = videoId,
-                                progress = progress,
-                                bufferedProgress = bufferedProgress,
-                                onSeek = onSeek,
-                                modifier = Modifier.weight(1f),
-                                chapters = chapters,
-                                sponsorSegments = sponsorSegments,
-                                durationMs = duration,
-                                seekPreview = seekPreview,
-                                showSeekPreview = !isLive,
-                                onScrubbingChanged = onScrubbingChanged,
+                        if (!compactChrome && isLive) {
+                            LiveEdgeChip(
+                                // Unknown windows omit the offset until the timeline arrives.
+                                behindLiveMs = liveWindowOffsetMs(
+                                    duration, currentPosition, liveTargetOffsetMs
+                                ),
+                                onClick = onSeekToLive
                             )
+                        } else if (!compactChrome) {
+                            Text(
+                                videoEndReadout(currentPosition, duration, showRemainingTime),
+                                color = MaterialTheme.colorScheme.onMediaScrim,
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
 
-                            if (isLive) {
-                                LiveEdgeChip(
-                                    // Unknown windows omit the offset until the timeline arrives.
-                                    behindLiveMs = liveWindowOffsetMs(
-                                        duration, currentPosition, liveTargetOffsetMs
-                                    ),
-                                    onClick = onSeekToLive
-                                )
-                            } else {
-                                Text(
-                                    videoEndReadout(currentPosition, duration, showRemainingTime),
-                                    color = MaterialTheme.colorScheme.onMediaScrim,
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
+                        if (magnifier.isMagnified) {
+                            PlayerResetZoomButton(onClick = magnifier::reset)
+                        }
+                        if (showFullscreenButton) {
+                            PlayerFullscreenButton(isFullscreen = true, onClick = onFullscreenToggle)
                         }
                     }
                 }
@@ -1197,6 +1147,7 @@ fun PortraitPlayerContent(
      * mid-animation (see bindVideoSurface); anywhere else it is always this one.
      */
     holdsVideoSurface: () -> Boolean = { true },
+    videoAspectRatio: Float? = null,
     onRetry: (() -> Unit)? = null
 ) {
     // Stable shapes
@@ -1204,6 +1155,8 @@ fun PortraitPlayerContent(
 
     // Speed captured when a hold-to-2x begins, restored when the finger lifts
     var speedBeforeBoost by remember { mutableFloatStateOf(1f) }
+
+    val magnifier = rememberPlayerMagnifier(videoId)
 
     // Same caption lift as fullscreen, scaled to the smaller inline video box
     val captionLift = animateDpAsState(
@@ -1222,6 +1175,7 @@ fun PortraitPlayerContent(
         },
         onSpeedBoostChange = { exoPlayer.setPlaybackSpeed(it) },
         onSpeedBoostEnd = { exoPlayer.setPlaybackSpeed(speedBeforeBoost) },
+        magnifier = magnifier,
         minimizeDragEnabled = minimizeDragEnabled,
         onMinimizeDragDelta = onMinimizeDragDelta,
         onMinimizeDragRelease = onMinimizeDragRelease,
@@ -1256,10 +1210,15 @@ fun PortraitPlayerContent(
                     // Reading holdsVideoSurface here re-runs this block, not the
                     // page, when the minimize transition moves the picture.
                     playerView.bindVideoSurface(exoPlayer, holdsVideoSurface())
+                    playerView.keepKnownAspectRatio(videoAspectRatio)
+                    magnifier.bind(playerView)
                 },
                 // Hand the surface back before this view is destroyed - the same
                 // ExoPlayer is also rendered by the mini and PiP PlayerViews.
-                onRelease = { playerView -> playerView.player = null },
+                onRelease = { playerView ->
+                    playerView.player = null
+                    playerView.releaseKnownAspectRatio()
+                },
                 modifier = Modifier.fillMaxSize()
             )
         }
@@ -1349,18 +1308,6 @@ fun PortraitPlayerContent(
                         if (showPipButton) {
                             PlayerPipButton(onClick = onPipClick, shapes = stableShapes)
                         }
-                        if (showFullscreenButton) {
-                            FilledIconButton(
-                                onClick = onFullscreenToggle,
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f),
-                                    contentColor = MaterialTheme.colorScheme.onMediaScrim
-                                ),
-                                shapes = stableShapes
-                            ) {
-                                Icon(Icons.Rounded.Fullscreen, "Fullscreen")
-                            }
-                        }
                     }
                 }
                 
@@ -1444,6 +1391,13 @@ fun PortraitPlayerContent(
                                 color = MaterialTheme.colorScheme.onMediaScrim,
                                 style = MaterialTheme.typography.labelMedium
                             )
+                        }
+
+                        if (magnifier.isMagnified) {
+                            PlayerResetZoomButton(onClick = magnifier::reset)
+                        }
+                        if (showFullscreenButton) {
+                            PlayerFullscreenButton(isFullscreen = false, onClick = onFullscreenToggle)
                         }
                     }
                 }
@@ -1741,31 +1695,41 @@ internal fun PlayerSeekBar(
         )
 
         if (showSeekPreview && isScrubbing && durationMs > 0L) {
-            val previewWidth = if (seekPreview?.isUsable == true) 144.dp else 72.dp
+            val targetMs = (scrubValue * durationMs).toLong()
+            val chapterTitle = chapters.getOrNull(currentChapterIndex(chapters, targetMs))
+                ?.title?.takeIf { it.isNotBlank() }
+            val previewWidth = when {
+                chapterTitle != null -> 192.dp
+                seekPreview?.isUsable == true -> 144.dp
+                else -> 72.dp
+            }.coerceAtMost(maxWidth)
             val previewX = (maxWidth * scrubValue - previewWidth / 2)
                 .coerceIn(0.dp, (maxWidth - previewWidth).coerceAtLeast(0.dp))
             SeekPreviewCard(
                 preview = seekPreview,
-                positionMs = (scrubValue * durationMs).toLong(),
+                positionMs = targetMs,
+                chapterTitle = chapterTitle,
+                previewWidth = previewWidth,
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = previewX, y = if (seekPreview?.isUsable == true) (-126).dp else (-46).dp)
-                    // Measure the card at its natural size, but report only the
-                    // seek bar's fixed bounds to the parent. Without this, the
-                    // 108dp storyboard card makes the whole bottom row taller
-                    // and visibly pushes the slider upward as dragging begins.
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
+                    .align(Alignment.BottomStart)
+                    .offset(x = previewX, y = (-40).dp)
+                    // Grow upward as the title wraps or a frame appears. The
+                    // bottom of the card stays above the thumb throughout the drag.
+                    .wrapContentHeight(Alignment.Bottom, unbounded = true)
+                    .width(previewWidth)
             )
         }
 
     }
 }
 
-/** Storyboard frame (when available) plus the exact target time while dragging. */
+/** Preview the time and chapter under the thumb, with a frame when available. */
 @Composable
 private fun SeekPreviewCard(
     preview: VideoSeekPreview?,
     positionMs: Long,
+    chapterTitle: String?,
+    previewWidth: Dp,
     modifier: Modifier = Modifier,
 ) {
     val frame = preview?.frameAt(positionMs)
@@ -1785,9 +1749,9 @@ private fun SeekPreviewCard(
                     positionMs = positionMs,
                 )
             } else if (preview != null && frame != null) {
-                val frameWidth = 144.dp
-                val frameHeight = frameWidth *
-                    (preview.frameHeightPx.toFloat() / preview.frameWidthPx.toFloat())
+                val aspect = preview.frameWidthPx.toFloat() / preview.frameHeightPx
+                val frameWidth = minOf(144.dp, previewWidth, 81.dp * aspect)
+                val frameHeight = frameWidth / aspect
                 val pageRequest = remember(
                     frame.pageUrl,
                     preview.frameWidthPx,
@@ -1840,6 +1804,17 @@ private fun SeekPreviewCard(
                             )
                     )
                 }
+            }
+            if (chapterTitle != null) {
+                Text(
+                    text = chapterTitle,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp),
+                )
             }
             Text(
                 text = formatDuration(positionMs),
@@ -2100,10 +2075,6 @@ private const val LEVEL_SEGMENT_MAX = 16
 /** How long the level indicator stays up after the last movement. */
 private const val LEVEL_HIDE_MS = 800L
 
-/** Accumulated pinch ratios beyond these thresholds toggle zoom-to-fill. */
-private const val PINCH_ZOOM_IN_THRESHOLD = 1.15f
-private const val PINCH_ZOOM_OUT_THRESHOLD = 0.87f
-
 /** How long the zoom-to-fill confirmation pill stays up after the mode flips. */
 private const val ZOOM_PILL_VISIBLE_MS = 1_400L
 
@@ -2112,8 +2083,8 @@ private const val ZOOM_PILL_VISIBLE_MS = 1_400L
  *
  * Filling scales by the larger factor, so the loss is what the two aspects
  * differ by - the same arithmetic the vertical live player uses to decide
- * between zoom and letterbox, extracted so the fullscreen gesture and the
- * playback-settings toggle share it. Both aspects are width over height and
+ * between zoom and letterbox. The fullscreen playback setting uses this
+ * threshold for its automatic crop. Both aspects are width over height and
  * must be positive; a 16:9 video in a 19.5:9 window loses about 0.18, a 9:16
  * one in the same window about 0.74.
  */
@@ -2221,8 +2192,7 @@ private const val SCREEN_LOCK_HOLD_MS = 1_500L
  * - vertical drag on the right half = media volume;
  * - both only arm when the drag STARTS below the top 30% of the surface, so
  *   pulling down the notification shade never yanks brightness or volume;
- * - pinch open/closed = zoom the video to fill the screen / fit inside it,
- *   reported through [onZoomedToFillChange].
+ * - pinch on the watch page or in fullscreen to magnify the picture, then drag to pan.
  *
  * With [minimizeDragEnabled] (portrait, non-fullscreen only) a vertical drag
  * on the surface is reported through [onMinimizeDragDelta] /
@@ -2271,7 +2241,7 @@ internal fun PlayerGestureSurface(
      */
     touchLocked: Boolean = false,
     onLockedSurfaceTap: () -> Unit = {},
-    onZoomedToFillChange: (Boolean) -> Unit = {},
+    magnifier: PlayerMagnifier? = null,
     zoomPillMode: Boolean? = null,
     onSpeedBoostStart: () -> Unit = {},
     onSpeedBoostChange: (Float) -> Unit = {},
@@ -2631,10 +2601,8 @@ internal fun PlayerGestureSurface(
                             // was. A pull that does start on the shade's strip
                             // stays the system's.
                             val inExitZone = down.position.y >= EXIT_LANE_TOP_GUARD.toPx()
-                            // 0 = undecided, 1 = vertical level drag, 2 = pinch,
-                            // 3 = downward swipe out of fullscreen
+                            // 0 = undecided, 1 = vertical level drag, 3 = exit fullscreen.
                             var mode = 0
-                            var accumulatedZoom = 1f
                             var level = 0f
                             var exitCommitted = false
                             // Whether the level is currently pinned to 0 or 1, so
@@ -2645,19 +2613,9 @@ internal fun PlayerGestureSurface(
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.filter { it.pressed }
                                 if (pressed.isEmpty()) break
-                                // A child (slider, button) claimed the gesture
-                                if (mode == 0 && event.changes.any { it.isConsumed }) break
-
-                                if (pressed.size > 1 && mode != 1) {
-                                    mode = 2
-                                    accumulatedZoom *= event.calculateZoom()
-                                    if (accumulatedZoom > PINCH_ZOOM_IN_THRESHOLD) {
-                                        onZoomedToFillChange(true)
-                                    } else if (accumulatedZoom < PINCH_ZOOM_OUT_THRESHOLD) {
-                                        onZoomedToFillChange(false)
-                                    }
-                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
-                                } else if (pressed.size == 1 && mode != 2) {
+                                // Child controls and the magnifier own their gesture to release.
+                                if (event.changes.any { it.isConsumed } || pressed.size > 1) break
+                                if (pressed.size == 1) {
                                     val change = pressed.first()
                                     if (mode == 0) {
                                         val totalDx = change.position.x - down.position.x
@@ -2751,6 +2709,7 @@ internal fun PlayerGestureSurface(
                         }
                     }
                 )
+                .readingZoomGestures(magnifier, touchLocked) { !isBoosting }
         ) {
             content()
 
@@ -3881,6 +3840,39 @@ private fun PlayerSpeedButton(
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun PlayerResetZoomButton(onClick: () -> Unit) {
+    FilledIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f),
+            contentColor = MaterialTheme.colorScheme.onMediaScrim,
+        ),
+    ) {
+        Icon(Icons.Rounded.ZoomOut, stringResource(R.string.vp_reset_zoom))
+    }
+}
+
+@Composable
+private fun PlayerFullscreenButton(isFullscreen: Boolean, onClick: () -> Unit) {
+    FilledIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.64f),
+            contentColor = MaterialTheme.colorScheme.onMediaScrim,
+        ),
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(
+            imageVector = if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+            contentDescription = stringResource(
+                if (isFullscreen) androidx.media3.ui.R.string.exo_controls_fullscreen_exit_description
+                else androidx.media3.ui.R.string.exo_controls_fullscreen_enter_description
+            ),
         )
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.ivor.ivormusic.data.ShortsItem
 import com.ivor.ivormusic.data.Song
 import com.ivor.ivormusic.data.VideoItem
 import com.ivor.ivormusic.data.VideoQueue
@@ -49,8 +50,8 @@ fun Intent.sharedLinkText(): String? = when (action) {
 
 /**
  * Opens a YouTube link shared into Koda, choosing the player from where the
- * link points: music.youtube.com goes to the music player, everything else to
- * the video player.
+ * link points. Music opens in the music player, Shorts in the swipe viewer,
+ * and regular videos in the watch player.
  *
  * **A link that names a video plays it; a link that names only a playlist opens
  * that playlist's page.** Both kinds used to play, which meant the one route
@@ -81,6 +82,7 @@ fun SharedLinkHandler(
     playerViewModel: PlayerViewModel,
     videoPlayerViewModel: VideoPlayerViewModel,
     onNavigateHome: () -> Unit,
+    onOpenShorts: (List<ShortsItem>, Int) -> Unit,
     /**
      * Open a shared channel link. Takes the reference as the link named it -
      * a `UC…` id, an `@handle` or a legacy vanity name - because the channel
@@ -210,6 +212,10 @@ fun SharedLinkHandler(
                         )
                     )
                 }
+            }
+
+            link.isShortsLink && videoId != null -> {
+                onOpenShorts(listOf(ShortsItem(videoId = videoId)), 0)
             }
 
             videoId != null -> videoPlayerViewModel.playVideo(placeholderVideo(videoId))

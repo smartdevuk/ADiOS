@@ -459,7 +459,7 @@ fun VideoPlayerContent(
     }
 
     /**
-     * Whether pinch-to-zoom may fill the screen for this video in this window.
+     * Whether the fullscreen Zoom to fill preset is available for this video in this window.
      *
      * A 16:9 upload on a tall phone loses a slim band top and bottom, which is
      * the feature; a 9:16, 4:5 or 1:1 source in a landscape window would lose
@@ -852,7 +852,6 @@ fun VideoPlayerContent(
                 },
                 compactChrome = fullscreenIsPortrait,
                 isZoomedToFill = isZoomedToFill,
-                onZoomedToFillChange = { isZoomedToFill = it },
                 zoomToFillAvailable = zoomToFillAvailable,
                 videoAspectRatio = videoAspectRatio,
                 onRetry = { viewModel.recovery.retry() }
@@ -1212,6 +1211,7 @@ fun VideoPlayerContent(
                         // the animated minimize for it.
                         useTextureSurface = supportsAnimatedMinimize(currentQuality),
                         holdsVideoSurface = holdsVideoSurface,
+                        videoAspectRatio = videoAspectRatio,
                         videoId = currentVideo.videoId,
                         showControls = showControls,
                         onToggleControls = { showControls = !showControls },

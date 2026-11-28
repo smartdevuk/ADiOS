@@ -1334,6 +1334,7 @@ fun MusicApp(
                 launchSingleTop = true
             }
         },
+        onOpenShorts = openShorts,
         onOpenChannel = openChannel
     )
 
@@ -1433,24 +1434,6 @@ fun MusicApp(
             }
 
             composable("home") {
-                // Taste setup is offered once per install, from here for both
-                // of its unprompted entrances: a new user lands on Home out
-                // of onboarding, and someone updating lands on it at launch.
-                // It marks itself seen on every way out, so coming back to
-                // this route does not open it again. Not in Local Only:
-                // every artist on it is fetched. It opens filled in from the
-                // listening history where there is one; "Clear all" on the
-                // screen is the blank start.
-                val tasteContext = androidx.compose.ui.platform.LocalContext.current
-                LaunchedEffect(Unit) {
-                    if (!localOnlyMode &&
-                        !com.ivor.ivormusic.data.TasteProfileStore(tasteContext).setupSeen
-                    ) {
-                        navController.navigate("taste") {
-                            launchSingleTop = true
-                        }
-                    }
-                }
                 HomeScreen(
                     compactVideoHome = compactVideoHome,
                     // Off while a player covers the feed. The feed under the

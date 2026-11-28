@@ -30,21 +30,27 @@ import okhttp3.Response
  * that handed cookies back would have OkHttp's bridge interceptor replace the
  * header the caller carefully assembled.
  */
-internal class SessionRefreshInterceptor(private val sessionManager: SessionManager) : Interceptor {
+internal class SessionRefreshInterceptor(
+    private val mergeResponseCookies: (YouTubeSession, Map<String, String>) -> Unit,
+) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
+        val session = request.tag(YouTubeSession::class.java)
+        val original = chain.call().request()
+        if (session == null && original.headers.names().none(::isYouTubeAccountHeader)) {
+            return chain.proceed(request)
+        }
+        // Follow-ups retain a manually supplied Cookie header and may retain
+        // the request body. Reject a change of origin before sending either.
+        checkSessionDestination(original.url, request.url)
         val response = chain.proceed(request)
-        // An untagged request was not sent for a login (public reads, streams),
-        // and googlevideo and the other CDN hosts hand out cookies that have
-        // nothing to do with the account session either way.
-        val session = request.tag(YouTubeSession::class.java) ?: return response
-        if (!isSessionCookieHost(request.url.host)) return response
+        if (session == null) return response
         val updates = sessionCookieUpdates(
             Cookie.parseAll(request.url, response.headers),
             System.currentTimeMillis(),
         )
-        if (updates.isNotEmpty()) sessionManager.mergeResponseCookies(session, updates)
+        if (updates.isNotEmpty()) mergeResponseCookies(session, updates)
         return response
     }
 }

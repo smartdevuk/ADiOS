@@ -661,8 +661,8 @@ class ThemePreferences(context: Context) {
         const val KEY_APP_ICON = "app_icon"
         const val DEFAULT_APP_ICON = "default"
         private const val KEY_PALETTE_STYLE = "palette_style"
-        /** Default palette id: wallpaper-based dynamic color (Android 12+). */
-        const val DEFAULT_COLOR_PALETTE = "dynamic"
+        /** The fresh-install palette. Wallpaper colour remains a selectable palette. */
+        const val DEFAULT_COLOR_PALETTE = com.ivor.ivormusic.ui.theme.PORT22_PALETTE_ID
         private const val KEY_LOAD_LOCAL_SONGS = "load_local_songs"
         /** One-shot marker for [migrateLoadLocalSongsDefault]. */
         private const val KEY_LOAD_LOCAL_SONGS_DEFAULT_MIGRATED =
@@ -796,6 +796,7 @@ class ThemePreferences(context: Context) {
                     .getBoolean(KEY_LIVE_PLAYBACK_UPDATES, false)
         private const val KEY_TIMED_COMMENTS_ENABLED = "timed_comments_enabled"
         private const val KEY_SHORTS_ENABLED = "shorts_enabled"
+        private const val DEFAULT_SHORTS_ENABLED = true
         private const val KEY_CONTENT_REGION = "content_region"
         private const val KEY_SHORTS_HARD_BLOCK = "shorts_hard_block"
         private const val KEY_RETURN_DISLIKE = "return_dislike"
@@ -813,7 +814,7 @@ class ThemePreferences(context: Context) {
          */
         fun isShortsHardBlocked(context: Context): Boolean {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            return !prefs.getBoolean(KEY_SHORTS_ENABLED, false) &&
+            return !prefs.getBoolean(KEY_SHORTS_ENABLED, DEFAULT_SHORTS_ENABLED) &&
                 prefs.getBoolean(KEY_SHORTS_HARD_BLOCK, false)
         }
 
@@ -1374,7 +1375,7 @@ class ThemePreferences(context: Context) {
             return if (oldDarkMode) ThemeMode.DARK else ThemeMode.LIGHT
         }
         
-        return ThemeMode.SYSTEM
+        return ThemeMode.DARK
     }
 
     /**
@@ -1604,11 +1605,9 @@ class ThemePreferences(context: Context) {
         setAmbientBackground(!_ambientBackground.value)
     }
     
-    /**
-     * Get the stored video mode preference. Defaults to false (Music mode).
-     */
+    /** Open in video mode until the viewer chooses their preferred mode. */
     private fun getVideoModePreference(): Boolean {
-        return prefs.getBoolean(KEY_VIDEO_MODE, false)
+        return prefs.getBoolean(KEY_VIDEO_MODE, true)
     }
     
     /**
@@ -1972,13 +1971,9 @@ class ThemePreferences(context: Context) {
         _livePlaybackUpdates.value = enabled && SUPPORTS_LIVE_UPDATES
     }
 
-    /**
-     * Get the stored Shorts experience preference. Defaults to false: the Home
-     * shelf stays hidden and Shorts found elsewhere use the ordinary video
-     * player until the user deliberately opts into the endless swipe player.
-     */
+    /** Show the Shorts shelf and swipe player until the viewer turns them off. */
     private fun getShortsEnabledPreference(): Boolean {
-        return prefs.getBoolean(KEY_SHORTS_ENABLED, false)
+        return prefs.getBoolean(KEY_SHORTS_ENABLED, DEFAULT_SHORTS_ENABLED)
     }
 
     /**
@@ -3187,7 +3182,8 @@ class ThemePreferences(context: Context) {
     }
 
     private fun getOnboardingCompletedPreference(): Boolean {
-        return prefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+        // A new install opens directly on Video Home.
+        return prefs.getBoolean(KEY_ONBOARDING_COMPLETED, true)
     }
 
     fun setOnboardingCompleted(completed: Boolean) {

@@ -42,7 +42,7 @@ object DiscordPresence {
      */
     const val APPLICATION_ID = "1556607739231346708"
 
-    const val PROJECT_URL = "https://github.com/ivorisnoob/Koda"
+    const val PROJECT_URL = "https://github.com/smartdevuk/ADiOS"
     const val RELEASES_URL = "$PROJECT_URL/releases"
 
     /** Discord's bounds for the card's text fields and tooltips. */
@@ -172,7 +172,7 @@ object DiscordPresence {
         return buildJsonObject {
             put("type", TYPE_LISTENING)
             put("status_display_type", STATUS_DISPLAY_DETAILS)
-            put("name", "Koda")
+            put("name", "ADiOS")
             put("details", title)
             songUrl?.let { put("details_url", it) }
             artist?.let { put("state", it) }

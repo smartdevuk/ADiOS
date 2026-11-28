@@ -1,18 +1,10 @@
-<h1 align="center">Koda Design</h1>
+# ADiOS design
 
-<p align="center">
-  <b>Why Koda looks the way it does, and why that is not a setting</b>
-</p>
+ADiOS opens on Video Home with the Violet palette. Dark panels, lilac controls, mint accents and Inter text carry through the player and settings. The video controls put fullscreen at the bottom-right, keep the active chapter visible during a seek and allow panning while zoomed. The palette, typography and player styles build on Koda’s Material 3 Expressive components.
 
----
+## Upstream design notes
 
-## The short version
-
-Koda is not a music app that happens to use Material 3 Expressive. It is a music app **built on** Material 3 Expressive, from the theme entry point outward. The design language is not a skin layered over a neutral app. It is the construction material. Shapes, motion, color, and typography are all resolved through the Expressive system, and the app's screens are composed from Expressive primitives rather than hand-rolled equivalents.
-
-That distinction matters when someone asks for "a different UI". Changing the look of Koda is not a theme swap. It is a rewrite of every screen.
-
----
+The following sections document the Koda design inherited by this fork. The measurements and examples describe that upstream baseline.
 
 ## What "built ground-up" actually means
 
@@ -27,7 +19,7 @@ These are counts from the current source tree, not aspirations.
 | `MaterialShapes` references | 149, across 17 distinct shapes |
 | `spring()` animation specs | 127, across 45 files |
 | `animate*AsState` call sites | 81 |
-| Built-in color palettes | 28, in 6 families |
+| Built-in color palettes | 29, in 7 families |
 | Player styles | 9, each a full independent layout |
 | Material 3 version | `1.5.0-alpha29` (Expressive APIs) |
 
@@ -153,7 +145,7 @@ flowchart TD
     Q -->|Yes, Android 12+| Dyn["dynamicLight/DarkColorScheme<br/>from wallpaper"]
     Q -->|No| Seed["Preset primary seed + palette style"]
 
-    Seed --> Pal["buildPaletteColorScheme()<br/>28 palettes, 6 families"]
+    Seed --> Pal["buildPaletteColorScheme()<br/>29 palettes, 7 families"]
     Pal --> Merge
     Dyn --> Merge([Resolved scheme])
 
@@ -181,6 +173,8 @@ The palette families are chosen to cover genuinely different moods rather than t
 | Earthy | Terracotta, Forest, Mocha, Autumn |
 | Moody | Crimson Noir, Midnight Indigo, Deep Teal, Royal Plum |
 | Jewel & Mono | Emerald, Ocean, Rose Gold, Graphite, Black, White |
+
+ADiOS adds the Violet palette to these families. Wallpaper colours, light mode and existing presets remain available.
 
 Each preset retains its id and reference swatches. Its primary seed generates a complete Material HCT scheme in `PaletteStyle.kt`: accents, paired text colors, outlines, fixed roles and the tinted surface ramp. Tonal Spot is the calm default; Vibrant, Expressive, Fruit Salad and Monochrome offer different color treatments. The palette picker previews both accents and surfaces using the selected style and AMOLED setting. Presets fully ignore wallpaper color; the wallpaper option retains Android's own scheme and ignores the preset style. Black and White retain their distinct monochrome container fills across styles.
 
@@ -227,7 +221,7 @@ If Koda's look is not to your taste, a lot is already adjustable in Settings bef
 
 - **Theme mode:** light, dark, or follow system
 - **AMOLED true black:** for OLED panels
-- **Color palette:** wallpaper-based dynamic color, or any of the 28 fixed palettes
+- **Color palette:** wallpaper-based dynamic color, or any of the 29 fixed palettes
 - **Palette style:** Tonal Spot, Vibrant, Expressive, Fruit Salad or Monochrome for preset colors
 - **Album Art Colors:** recolor the expanded player from the current cover art
 - **Ambient artwork background** and the optional chromatic-mist effect

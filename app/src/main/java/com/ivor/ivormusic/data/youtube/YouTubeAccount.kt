@@ -97,8 +97,6 @@ internal class YouTubeAccount(
                 // Ignore
             }
             
-            KLog.d(YOUTUBE_TAG, "fetchAccountInfo parsed name=$userName avatar=$avatarUrl")
-
             // Save avatar if found
             if (!avatarUrl.isNullOrEmpty()) {
                 // Upgrade resolution

@@ -20,7 +20,9 @@ data class ParsedYouTubeLink(
      */
     val channelRef: String? = null,
     /** True for music.youtube.com links. */
-    val isMusicLink: Boolean = false
+    val isMusicLink: Boolean = false,
+    /** Whether the URL explicitly opens a video in the vertical Shorts viewer. */
+    val isShortsLink: Boolean = false
 )
 
 /**
@@ -140,7 +142,8 @@ object YouTubeLinkParser {
             videoId = videoId,
             playlistId = playlistId,
             channelRef = channelRef,
-            isMusicLink = host == "music.youtube.com"
+            isMusicLink = host == "music.youtube.com",
+            isShortsLink = videoId != null && segments.firstOrNull() == "shorts"
         )
     }
 }

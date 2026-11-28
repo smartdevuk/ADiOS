@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.MoneyOff
-import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -231,10 +230,6 @@ internal fun buildSettingsSearchIndex(
     entry(
         "watch_history", stringResource(R.string.sp_save_watch_history), "Account", Icons.Rounded.CheckCircle,
         listOf("history", "watched", "incognito", "private", "tracking")
-    ) { onOpenPage(SettingsPage.ACCOUNT) }
-    entry(
-        "cookies", stringResource(R.string.sp_replace_session_cookies), "Account", Icons.Rounded.Cookie,
-        listOf("cookie", "session", "token", "auth", "stale", "expired")
     ) { onOpenPage(SettingsPage.ACCOUNT) }
     entry(
         "sign_out", stringResource(R.string.sign_out), "Account", Icons.AutoMirrored.Rounded.Logout,

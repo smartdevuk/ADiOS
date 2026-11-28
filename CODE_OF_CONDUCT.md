@@ -59,8 +59,8 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-ivorisnoob@gmail.com.
+reported to the ADiOS maintainers. Use GitHub’s report or moderation controls for
+the affected content, or request a private contact channel through the [ADiOS repository](https://github.com/smartdevuk/ADiOS).
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

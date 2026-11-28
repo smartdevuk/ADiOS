@@ -119,7 +119,15 @@ internal fun ColorScheme.toAmoled(): ColorScheme = copy(
 internal val ColorScheme.onMediaScrim: Color
     get() = if (onSurface.luminance() >= inverseOnSurface.luminance()) onSurface else inverseOnSurface
 
-// Expressive shapes with more rounded corners
+// Compact radii for PORT22 controls, cards and sheets.
+private val Port22Shapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp),
+)
+
 private val ExpressiveShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
@@ -168,7 +176,7 @@ fun kodaColorScheme(
 @Composable
 fun IvorMusicTheme(
     darkTheme: Boolean = true, // Default to dark theme for this music app
-    colorPalette: String = DYNAMIC_PALETTE_ID, // "dynamic" = wallpaper color, else a fixed AppPalette id
+    colorPalette: String = PORT22_PALETTE_ID,
     amoledDark: Boolean = false, // Pure black backgrounds when dark theme is active
     uiScale: Float = UI_SCALE_DEFAULT, // Multiplies every dp and sp in the app
     paletteStyle: PaletteStyle = PaletteStyle.TONAL_SPOT,
@@ -192,15 +200,18 @@ fun IvorMusicTheme(
     // The whole scheme from the cover, surfaces included, through the same
     // generator the preset palettes use - so it is one coherent scheme with
     // worked-out contrast, not album accents laid over palette surfaces.
-    val targetScheme = remember(paletteScheme, artworkSeed, darkTheme, amoledDark, paletteStyle) {
+    val targetScheme = remember(paletteScheme, colorPalette, artworkSeed, darkTheme, amoledDark, paletteStyle) {
         val scheme = if (artworkSeed == null) {
             paletteScheme
         } else {
             buildSeedColorScheme(artworkSeed, darkTheme, paletteStyle)
                 .let { if (darkTheme && amoledDark) it.toAmoled() else it }
         }
-        // AMOLED keeps its true black page: that is the whole point of it.
-        if (darkTheme && amoledDark) scheme else scheme.withTintedPages(darkTheme)
+        // PORT22 already supplies a complete surface ladder. Artwork and alternative
+        // palettes retain the usual tinted pages; AMOLED keeps its true black page.
+        val port22Surfaces = darkTheme && artworkSeed == null &&
+            colorPalette == PORT22_PALETTE_ID && paletteStyle == PaletteStyle.TONAL_SPOT
+        if (darkTheme && amoledDark || port22Surfaces) scheme else scheme.withTintedPages(darkTheme)
     }
     val colorScheme = rememberFadedColorScheme(targetScheme, fadeKey = artworkSeed)
     
@@ -233,8 +244,8 @@ fun IvorMusicTheme(
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
-        shapes = ExpressiveShapes,
-        typography = Typography,
+        shapes = if (colorPalette == PORT22_PALETTE_ID) Port22Shapes else ExpressiveShapes,
+        typography = if (colorPalette == PORT22_PALETTE_ID) Port22Typography else Typography,
     ) {
         // The app's own scheme, kept reachable from inside a local re-theme.
         // Content color too: most screens paint a plain background rather than

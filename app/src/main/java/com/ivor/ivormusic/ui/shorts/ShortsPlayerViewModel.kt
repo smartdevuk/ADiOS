@@ -121,7 +121,7 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
                 .collect {
                     resetSequenceLoading()
                     nextSequenceParams = null
-                    refreshSequenceForProfile = true
+                    needsFreshFeed = true
                     _isLoggedIn.value = youtubeRepository.isLoggedIn()
                     youtubeRepository.clearSessionScopedInstanceCaches()
                     invalidatePrefetchedQualities()
@@ -277,7 +277,7 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
     private var nextSequenceParams: String? = null
     private var sequenceLoadJob: Job? = null
     private var sequenceGeneration = 0L
-    private var refreshSequenceForProfile = false
+    private var needsFreshFeed = false
 
     private fun resetSequenceLoading() {
         sequenceGeneration++
@@ -601,7 +601,6 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
         if (items.isEmpty()) return
         cancelPrefetch()
         resetSequenceLoading()
-        refreshSequenceForProfile = false
         com.ivor.ivormusic.data.CacheManager.setVideoPlaybackActive(SHORTS_CACHE_OWNER, true)
         ensurePlayer()
         // Keep the tapped Short even if it is hidden - the user asked for this
@@ -615,6 +614,9 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
         _currentIndex.value = index
         nextSequenceParams = ordered[index].sequenceParams
             ?: ordered.firstNotNullOfOrNull { it.sequenceParams }
+        // A shared Short or a notification opens with only an id. Start it
+        // immediately and fill the following pages from the active profile.
+        needsFreshFeed = nextSequenceParams == null && ordered.size == 1
         _isActive.value = true
         _isLoggedIn.value = youtubeRepository.isLoggedIn()
         playIndex(index)
@@ -710,7 +712,7 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
         cancelPrefetch()
         resetSequenceLoading()
         nextSequenceParams = null
-        refreshSequenceForProfile = false
+        needsFreshFeed = false
         _isActive.value = false
         playDeferredToForeground = false
         playJob?.cancel()
@@ -1059,7 +1061,7 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
     private fun maybeLoadMore(index: Int) {
         if (!_isActive.value || sequenceLoadJob?.isActive == true ||
             index < _shorts.value.size - STREAM_PREFETCH_AHEAD - 2) return
-        if (nextSequenceParams == null && !refreshSequenceForProfile) return
+        if (nextSequenceParams == null && !needsFreshFeed) return
         val generation = sequenceGeneration
         val profiles = com.ivor.ivormusic.data.ProfileManager(context)
         val profileId = profiles.activeProfileId.value
@@ -1072,7 +1074,7 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
                 // this catch-up so an unhelpful server cannot cause a busy loop.
                 repeat(3) {
                     val previous = nextSequenceParams
-                    val page = if (refreshSequenceForProfile) {
+                    val page = if (needsFreshFeed) {
                         val items = youtubeRepository.getShortsFeed()
                         com.ivor.ivormusic.data.ShortsFeedPage(
                             items, items.firstNotNullOfOrNull { it.sequenceParams }
@@ -1097,7 +1099,7 @@ class ShortsPlayerViewModel(application: android.app.Application) : AndroidViewM
                             it.videoId !in known && !videoHistoryRepository.isWatched(it.videoId)
                         }
                     )
-                    refreshSequenceForProfile = false
+                    needsFreshFeed = false
                     nextSequenceParams = page.continuation?.takeUnless { it == previous }
                     if (fresh.isNotEmpty()) {
                         _shorts.value = _shorts.value + fresh

@@ -4,12 +4,12 @@
     <!-- Theme.IvorMusic comes from values/themes.xml, with its contrast
          and cutout attributes from values-v30 (Platform.Theme.IvorMusic). -->
 
-    <!-- Splash Screen Theme (Android 12+) — uses Material You dynamic color -->
+    <!-- Splash Screen Theme (Android 12+) -->
     <style name="Theme.App.Starting" parent="Platform.App.Starting">
-        <!-- Dynamic wallpaper-derived dark background (neutral shade 900) -->
-        <item name="windowSplashScreenBackground">@android:color/system_neutral1_900</item>
+        <!-- PORT22 canvas colour -->
+        <item name="windowSplashScreenBackground">#0C0B13</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash</item>
-        <item name="windowSplashScreenAnimationDuration">800</item>
+        <item name="windowSplashScreenAnimationDuration">280</item>
         <item name="postSplashScreenTheme">@style/Theme.IvorMusic</item>
     </style>
 </resources>

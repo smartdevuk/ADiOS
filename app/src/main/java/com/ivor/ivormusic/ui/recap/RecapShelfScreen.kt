@@ -258,7 +258,7 @@ private fun HeroCard(preview: RecapPreview, recap: Recap?, colours: Map<String, 
                 Text(
                     listOfNotNull(
                         stringResource(if (preview.period.inProgress) R.string.recap_test_pressing else R.string.recap_pressing),
-                        recap?.catalog?.let { "KODA · $it" },
+                        recap?.catalog?.let { "ADiOS · $it" },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = scheme.onSurfaceVariant,

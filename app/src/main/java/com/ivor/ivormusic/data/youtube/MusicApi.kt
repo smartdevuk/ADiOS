@@ -53,7 +53,7 @@ internal class MusicApi(
             http.okHttpClient.newCall(builder.build()).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful || body.isBlank()) {
-                    KLog.w(YOUTUBE_TAG, "Music $endpoint HTTP ${response.code}: ${body.take(200)}")
+                    KLog.w(YOUTUBE_TAG, "Music $endpoint HTTP ${response.code}")
                     YouTubeRateLimit.note(response.code, "music $endpoint", response.header("Retry-After"))
                     null
                 } else {

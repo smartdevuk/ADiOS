@@ -1,13 +1,14 @@
 package com.ivor.ivormusic.ui.components
 
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -92,41 +93,35 @@ fun Modifier.navBarScrubItem(state: NavBarScrubState, tabId: Int): Modifier =
 fun Modifier.navBarScrub(state: NavBarScrubState, vertical: Boolean = false): Modifier = this
     .onGloballyPositioned { state.registerBar(it) }
     .pointerInput(state, vertical) {
-        if (vertical) {
-            detectVerticalDragGestures(
-                onDragStart = { offset -> state.hover(state.tabAt(offset.y, vertical = true)) },
-                onDragEnd = {
-                    val target = state.hoveredTab
-                    state.hover(null)
-                    if (target != null) state.onCommit(target)
-                },
-                onDragCancel = { state.hover(null) },
-                onVerticalDrag = { change, _ ->
-                    change.consume()
-                    val target = state.tabAt(change.position.y, vertical = true)
-                    if (target != null && target != state.hoveredTab) {
-                        state.hover(target)
-                        state.onHoverChange()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val drag = NavigationDrag(viewConfiguration.touchSlop)
+            try {
+                do {
+                    // See movement before an individual tab handles its click.
+                    // A vertical scroll starting over the floating bar cancels
+                    // the press even if it ends over the very same tab.
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.singleOrNull() ?: break
+                    if (change.id != down.id || change.isConsumed) break
+                    val delta = change.position - down.position
+                    val axis = if (vertical) drag.update(delta.y, delta.x) else drag.update(delta.x, delta.y)
+                    if (axis != NavigationDrag.Axis.Undecided) {
+                        change.consume()
+                        val crossPosition = if (vertical) change.position.x else change.position.y
+                        val crossSize = if (vertical) size.width else size.height
+                        val target = if (axis == NavigationDrag.Axis.Along && crossPosition in 0f..crossSize.toFloat()) {
+                            state.tabAt(if (vertical) change.position.y else change.position.x, vertical)
+                        } else null
+                        if (target != state.hoveredTab) {
+                            if (target != null && state.hoveredTab != null) state.onHoverChange()
+                            state.hover(target)
+                        }
+                        if (!change.pressed && target != null) state.onCommit(target)
                     }
-                },
-            )
-            return@pointerInput
-        }
-        detectHorizontalDragGestures(
-            onDragStart = { offset -> state.hover(state.tabAt(offset.x)) },
-            onDragEnd = {
-                val target = state.hoveredTab
+                } while (change.pressed)
+            } finally {
                 state.hover(null)
-                if (target != null) state.onCommit(target)
-            },
-            onDragCancel = { state.hover(null) },
-            onHorizontalDrag = { change, _ ->
-                change.consume()
-                val target = state.tabAt(change.position.x)
-                if (target != null && target != state.hoveredTab) {
-                    state.hover(target)
-                    state.onHoverChange()
-                }
-            },
-        )
+            }
+        }
     }

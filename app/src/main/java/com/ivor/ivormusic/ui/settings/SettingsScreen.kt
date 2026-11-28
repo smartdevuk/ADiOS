@@ -702,8 +702,6 @@ fun SettingsScreen(
     // Whether that sign-in becomes a new profile or lands on the active one.
     var authAsNewProfile by remember { mutableStateOf(false) }
 
-    // Dialog state for pasting a session cookie header by hand
-    var showCookiePasteSheet by remember { mutableStateOf(false) }
     // Bumped after a session change so the account row re-reads name/avatar,
     // which SessionManager exposes as plain getters rather than a flow.
     var accountRefreshKey by remember { mutableStateOf(0) }
@@ -789,7 +787,6 @@ fun SettingsScreen(
                 authAsNewProfile = false
                 showAuthDialog = true
             },
-            onShowCookieSheet = { showCookiePasteSheet = true },
             onSignOut = {
                 sessionManager.clearSession()
                 isLoggedIn = false
@@ -1397,25 +1394,6 @@ fun SettingsScreen(
         )
     }
 
-    // Manual cookie paste (escape hatch when the WebView login fails, or to
-    // refresh a session that has gone stale without signing in again)
-    if (showCookiePasteSheet) {
-        CookiePasteSheet(
-            onDismiss = { showCookiePasteSheet = false },
-            onSave = { cookies ->
-                sessionManager.startSession(cookies)
-                isLoggedIn = true
-                showCookiePasteSheet = false
-                coroutineScope.launch {
-                    // Populates name/avatar for the account row, and doubles as
-                    // a live check that the pasted session is actually accepted.
-                    com.ivor.ivormusic.data.YouTubeRepository(context).fetchAccountInfo()
-                    accountRefreshKey++
-                }
-            }
-        )
-    }
-
     // About Dialog with expressive styling
     if (showAboutDialog) {
         ExpressiveAboutDialog(
@@ -1581,7 +1559,7 @@ private fun SettingsHub(
         ThemeMode.LIGHT -> "Light"
         ThemeMode.DARK -> "Dark"
     }
-    val paletteName = if (colorPalette == ThemePreferences.DEFAULT_COLOR_PALETTE) {
+    val paletteName = if (colorPalette == com.ivor.ivormusic.ui.theme.DYNAMIC_PALETTE_ID) {
         "Dynamic"
     } else {
         com.ivor.ivormusic.ui.theme.findPalette(colorPalette)?.name ?: "Dynamic"
@@ -2231,7 +2209,7 @@ internal fun subscribeTargetLabel(value: String): String = when (value) {
 /** Longer picker-row description for a subscription source option. */
 private fun subscriptionSourceOptionLabel(value: String): Pair<String, String> = when (value) {
     ThemePreferences.SUBSCRIPTIONS_LOCAL ->
-        "On this device" to "Only channels you follow inside Koda"
+        "On this device" to "Only channels you follow in this app"
     ThemePreferences.SUBSCRIPTIONS_YOUTUBE ->
         "YouTube account" to "Only channels your Google account is subscribed to"
     else ->
@@ -2757,17 +2735,19 @@ private fun ExpressiveAboutDialog(
                     item {
                         SettingsSection(title = stringResource(R.string.about_project)) {
                             SettingsCard {
-                                SettingsRow(
-                                    icon = Icons.Rounded.SystemUpdate,
-                                    title = stringResource(R.string.action_check_updates),
-                                    subtitle = stringResource(R.string.about_update_subtitle),
-                                    onClick = {
-                                        onDismiss()
-                                        onNavigateToUpdate()
-                                    },
-                                    showChevron = true,
-                                )
-                                SettingsDivider()
+                                if (BuildConfig.UPDATE_REPO.isNotBlank()) {
+                                    SettingsRow(
+                                        icon = Icons.Rounded.SystemUpdate,
+                                        title = stringResource(R.string.action_check_updates),
+                                        subtitle = stringResource(R.string.about_update_subtitle),
+                                        onClick = {
+                                            onDismiss()
+                                            onNavigateToUpdate()
+                                        },
+                                        showChevron = true,
+                                    )
+                                    SettingsDivider()
+                                }
                                 SettingsRow(
                                     icon = Icons.Rounded.Code,
                                     title = stringResource(R.string.about_source_code),
@@ -2780,7 +2760,7 @@ private fun ExpressiveAboutDialog(
                                     icon = Icons.Rounded.Gavel,
                                     title = stringResource(R.string.about_license),
                                     subtitle = stringResource(R.string.about_license_subtitle),
-                                    onClick = { context.openAboutLink("$githubUrl/blob/main/LICENSE") },
+                                    onClick = { context.openAboutLink("$githubUrl/blob/HEAD/LICENSE") },
                                     showChevron = true,
                                 )
                                 SettingsDivider()

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Koda</string>
+    <string name="app_name">ADiOS</string>
     <string name="now_playing_channel_name">Spelas nu</string>
     <string name="video_playback_channel_name">Videouppspelning</string>
 
@@ -38,7 +38,7 @@
     <string name="local_only_video_library_subtitle">Videobiblioteket kräver internet. Stäng av Endast lokalt i inställningarna för att se det.</string>
     <string name="local_only_update_subtitle">Att söka efter uppdateringar kräver internet. Stäng av Endast lokalt i inställningarna för att söka efter uppdateringar.</string>
 
-    <string name="crash_dialog_title">Koda kraschade förra gången</string>
+    <string name="crash_dialog_title">ADiOS kraschade förra gången</string>
     <string name="crash_dialog_message">Något gick fel under din förra session. Du kan skicka en felrapport med detaljer - inget lämnar din enhet om du inte väljer att dela det.</string>
     <string name="crash_dialog_view_report">Visa &amp; rapportera</string>
     <string name="crash_dialog_not_now">Inte nu</string>
@@ -316,7 +316,7 @@
     <string name="vh_youre_offline">Du är offline</string>
     <string name="vh_removed_from_history">Borttagen från visningshistorik</string>
     <string name="vh_clear_history">Rensa visningshistorik</string>
-    <string name="vh_clear_history_body">Detta tömmer Kodas visningshistorik på den här enheten. Det raderar inget från ditt YouTube-konto.</string>
+    <string name="vh_clear_history_body">Detta tömmer ADiOSs visningshistorik på den här enheten. Det raderar inget från ditt YouTube-konto.</string>
     <string name="vh_clear_history_confirm">Rensa</string>
     <string name="vh_no_videos_found">Inga videor hittades</string>
     <string name="vh_downloaded_hint">Nedladdade videor visas här</string>

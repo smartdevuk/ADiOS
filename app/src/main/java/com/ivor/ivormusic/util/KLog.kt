@@ -25,14 +25,16 @@ import java.util.Locale
  */
 object KLog {
 
-    enum class Level { ERROR, WARN, INFO, DEBUG }
+    enum class Level(val androidPriority: Int) {
+        ERROR(Log.ERROR), WARN(Log.WARN), INFO(Log.INFO), DEBUG(Log.DEBUG)
+    }
 
     data class Entry(
         val timestamp: Long,
         val level: Level,
         val tag: String,
         val message: String,
-        /** Throwable class name + message + first stack frames, already flattened. */
+        /** Exception classes and stack frames only. Messages can contain server responses. */
         val error: String? = null
     )
 
@@ -52,22 +54,18 @@ object KLog {
     private var bufferedChars = 0
 
     fun e(tag: String, message: String, error: Throwable? = null) {
-        Log.e(tag, message, error)
         record(Level.ERROR, tag, message, error)
     }
 
     fun w(tag: String, message: String, error: Throwable? = null) {
-        Log.w(tag, message, error)
         record(Level.WARN, tag, message, error)
     }
 
     fun i(tag: String, message: String, error: Throwable? = null) {
-        Log.i(tag, message, error)
         record(Level.INFO, tag, message, error)
     }
 
     fun d(tag: String, message: String, error: Throwable? = null) {
-        Log.d(tag, message, error)
         record(Level.DEBUG, tag, message, error)
     }
 
@@ -77,7 +75,7 @@ object KLog {
      * reads it back.
      */
     fun addRaw(level: Level, tag: String, message: String) {
-        record(level, tag, message, null)
+        record(level, tag, message, null, writeLogcat = false)
     }
 
     fun snapshot(): List<Entry> = synchronized(lock) { buffer.toList() }
@@ -87,14 +85,24 @@ object KLog {
         bufferedChars = 0
     }
 
-    private fun record(level: Level, tag: String, message: String, error: Throwable?) {
+    private fun record(
+        level: Level,
+        tag: String,
+        message: String,
+        error: Throwable?,
+        writeLogcat: Boolean = true
+    ) {
         val entry = Entry(
             timestamp = System.currentTimeMillis(),
             level = level,
             tag = tag,
-            message = message.take(MAX_MESSAGE_CHARS),
-            error = error?.let { flattenThrowable(it).take(MAX_ERROR_CHARS) }
+            message = DiagnosticPrivacy.message(message).take(MAX_MESSAGE_CHARS),
+            error = error?.let { DiagnosticPrivacy.stackTrace(it).take(MAX_ERROR_CHARS) }
         )
+        if (writeLogcat) {
+            val rendered = entry.error?.let { "${entry.message}\n$it" } ?: entry.message
+            Log.println(level.androidPriority, tag, rendered)
+        }
         synchronized(lock) {
             buffer.addLast(entry)
             bufferedChars += entry.message.length + (entry.error?.length ?: 0)
@@ -103,26 +111,6 @@ object KLog {
             ) {
                 val dropped = buffer.removeFirst()
                 bufferedChars -= dropped.message.length + (dropped.error?.length ?: 0)
-            }
-        }
-    }
-
-    private fun flattenThrowable(throwable: Throwable): String = buildString {
-        append(throwable.javaClass.name)
-        throwable.message?.let { append(": ").append(it) }
-        append('\n')
-        val frames = throwable.stackTrace
-        frames.take(12).forEach { frame ->
-            append("    at ").append(frame.className).append('.')
-                .append(frame.methodName)
-                .append('(').append(frame.fileName ?: "?").append(':')
-                .append(frame.lineNumber).append(')')
-            append('\n')
-        }
-        if (frames.size > 12) append("    ... ${frames.size - 12} more")
-        throwable.cause?.let { cause ->
-            if (cause !== throwable) {
-                append("Caused by: ").append(flattenThrowable(cause))
             }
         }
     }
@@ -136,7 +124,7 @@ object KLog {
         val dir = File(context.filesDir, "logs").apply { mkdirs() }
         val target = File(dir, "session_log.txt")
         val tmp = File(dir, "session_log.txt.tmp")
-        tmp.writeText(render(snapshot(), header = "Koda session log"))
+        tmp.writeText(render(snapshot(), header = "ADiOS session log"))
         if (target.exists()) target.delete()
         tmp.renameTo(target)
         target

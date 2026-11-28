@@ -296,7 +296,7 @@ private fun Wordmark(palette: CardPalette, u: CardUnits) {
         )
         Spacer(Modifier.width(u.dp(4)))
         Text(
-            text = "Koda",
+            text = androidx.compose.ui.res.stringResource(R.string.app_name),
             color = palette.content.copy(alpha = 0.62f),
             fontSize = u.sp(11.5f),
             lineHeight = 1.2.em,

@@ -28,7 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Troubleshoot
@@ -70,6 +69,7 @@ import com.ivor.ivormusic.ui.settings.SettingsCard
 import com.ivor.ivormusic.ui.settings.SettingsDivider
 import com.ivor.ivormusic.ui.settings.SettingsSection
 import com.ivor.ivormusic.ui.settings.SettingsToggleRow
+import com.ivor.ivormusic.util.DiagnosticPrivacy
 import com.ivor.ivormusic.util.KLog
 import kotlinx.coroutines.launch
 
@@ -117,10 +117,10 @@ fun ReportBugScreen(onBack: () -> Unit) {
     }
 
     fun buildReport(): String = buildString {
-        appendLine("Koda bug report")
+        appendLine("ADiOS bug report")
         appendLine()
         appendLine("What happened:")
-        appendLine(description.ifBlank { "(not described)" })
+        appendLine(DiagnosticPrivacy.message(description).ifBlank { "(not described)" })
         if (includeDiagnostics) {
             appendLine()
             append(diagnostics.trimEnd())
@@ -139,7 +139,7 @@ fun ReportBugScreen(onBack: () -> Unit) {
     fun copyAnd(reportText: String, then: (() -> Unit)? = null) {
         val clipboard =
             context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("Koda bug report", reportText))
+        clipboard.setPrimaryClip(ClipData.newPlainText("ADiOS bug report", reportText))
         if (includeCrash && crashText != null && !crashConsumed) {
             CrashReporter.clearPendingCrash(context)
             crashConsumed = true
@@ -341,22 +341,6 @@ fun ReportBugScreen(onBack: () -> Unit) {
                         Icon(Icons.Rounded.ContentCopy, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.rb_copy_report))
-                    }
-                    FilledTonalButton(
-                        onClick = {
-                            copyAnd(report) {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/ivorisnoob_chat"))
-                                    )
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.rb_open_telegram))
                     }
                     FilledTonalButton(
                         onClick = {

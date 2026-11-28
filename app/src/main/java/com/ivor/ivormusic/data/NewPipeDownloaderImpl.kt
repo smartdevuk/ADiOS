@@ -1,6 +1,7 @@
 package com.ivor.ivormusic.data
 
 import com.ivor.ivormusic.data.youtube.BROWSER_USER_AGENT
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -21,11 +22,12 @@ class NewPipeDownloaderImpl(
     override fun execute(request: ExtractorRequest): Response {
         val httpMethod = request.httpMethod()
         val url = request.url()
+        val destination = url.toHttpUrl()
         val headers = request.headers()
         val dataToSend = request.dataToSend()
 
         val requestBuilder = Request.Builder()
-            .url(url)
+            .url(destination)
             .method(httpMethod, if (dataToSend != null) {
                 okhttp3.RequestBody.create(null, dataToSend)
             } else if (httpMethod == "POST" || httpMethod == "PUT") {
@@ -36,6 +38,7 @@ class NewPipeDownloaderImpl(
 
         // Add headers
         headers.forEach { (key, values) ->
+            if (!destination.acceptsYouTubeSession() && isYouTubeAccountHeader(key)) return@forEach
             values.forEach { value ->
                 requestBuilder.addHeader(key, value)
             }
@@ -45,9 +48,8 @@ class NewPipeDownloaderImpl(
         // requests. Tagged with the session they came from so a cookie Google
         // rotates on the way back is folded into that profile rather than into
         // whichever one is active when the response lands.
-        sessionManager?.captureSession()?.let { session ->
-            requestBuilder.addHeader("Cookie", session.cookies)
-            requestBuilder.tag(YouTubeSession::class.java, session)
+        if (destination.acceptsYouTubeSession()) {
+            sessionManager?.captureSession()?.let { requestBuilder.withYouTubeSession(it) }
         }
 
         // Add default user agent if not present

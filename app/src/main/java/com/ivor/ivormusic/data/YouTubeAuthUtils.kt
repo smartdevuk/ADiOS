@@ -31,24 +31,6 @@ object YouTubeAuthUtils {
         SAPISID_NAMES.firstNotNullOfOrNull { getCookieValue(cookieString, it) }
 
     /**
-     * Tidy a hand-pasted cookie header into the single-line `k=v; k=v` form the
-     * WebView jar produces. Handles the shapes people actually paste: a DevTools
-     * copy of the request header with the `Cookie:` name still attached, a
-     * wrapped multi-line copy, and stray surrounding quotes.
-     */
-    fun normalizeCookieString(raw: String): String {
-        return raw.trim()
-            .removeSurrounding("\"")
-            .trim()
-            .removePrefix("Cookie:")
-            .removePrefix("cookie:")
-            .replace(Regex("\\s*[\\r\\n]+\\s*"), " ")
-            .trim()
-            .trim(';')
-            .trim()
-    }
-
-    /**
      * Names missing from [cookieString] that the app cannot work without: a
      * SAPISID to sign requests with, and the SID session itself. This is
      * deliberately the same bar the WebView login applies (see

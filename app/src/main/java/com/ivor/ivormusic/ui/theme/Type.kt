@@ -119,3 +119,16 @@ val Typography = Typography(
         letterSpacing = 0.5.sp
     )
 )
+
+// Inter on the reading surfaces and a monospace face for timings and short labels.
+val Port22Typography = Typography(
+    headlineSmall = Typography.headlineSmall.copy(fontFamily = InterFamily),
+    titleLarge = Typography.titleLarge.copy(fontFamily = InterFamily),
+    titleMedium = Typography.titleMedium.copy(fontFamily = InterFamily),
+    titleSmall = Typography.titleSmall.copy(fontFamily = InterFamily),
+    bodyLarge = Typography.bodyLarge.copy(fontFamily = InterFamily),
+    bodyMedium = Typography.bodyMedium.copy(fontFamily = InterFamily),
+    bodySmall = Typography.bodySmall.copy(fontFamily = InterFamily),
+    labelMedium = Typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+    labelSmall = Typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+)

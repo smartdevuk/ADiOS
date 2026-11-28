@@ -26,6 +26,7 @@ data class AppPalette(
 
 /** Sentinel palette id meaning wallpaper-based dynamic color (Android 12+). */
 const val DYNAMIC_PALETTE_ID = "dynamic"
+const val PORT22_PALETTE_ID = "port22"
 
 /**
  * All seed palettes, grouped by [AppPalette.category]. Diverse on purpose:
@@ -33,6 +34,7 @@ const val DYNAMIC_PALETTE_ID = "dynamic"
  * there is a genuinely distinct pick for every taste.
  */
 val APP_PALETTES: List<AppPalette> = listOf(
+    AppPalette(PORT22_PALETTE_ID, "Violet", "Studio", Color(0xFFC2A6FF), Color(0xFF8EE0CA), Color(0xFFE0CCFF)),
     // Vibrant
     AppPalette("electric", "Electric", "Vibrant", Color(0xFF2F6BFF), Color(0xFF00C2FF), Color(0xFF7A5CFF)),
     AppPalette("magenta", "Magenta Pop", "Vibrant", Color(0xFFFF2D95), Color(0xFFFF5CA8), Color(0xFFB14BFF)),
@@ -144,6 +146,36 @@ fun buildPaletteColorScheme(
         dark,
         if (monochrome) PaletteStyle.MONOCHROME else style,
     )
+    // Preserve PORT22's original screen, panel and text tones in its default dark style.
+    if (palette.id == PORT22_PALETTE_ID && dark && style == PaletteStyle.TONAL_SPOT) {
+        return scheme.copy(
+            primary = palette.seedPrimary,
+            onPrimary = Color(0xFF211332),
+            primaryContainer = Color(0xFF43334F),
+            onPrimaryContainer = Color(0xFFE0CCFF),
+            secondary = palette.seedSecondary,
+            onSecondary = Color(0xFF10372E),
+            secondaryContainer = Color(0xFF263831),
+            onSecondaryContainer = Color(0xFFB5EDDE),
+            tertiary = palette.seedTertiary,
+            background = Color(0xFF0C0B13),
+            onBackground = Color(0xFFF5F1FF),
+            surface = Color(0xFF0C0B13),
+            onSurface = Color(0xFFF5F1FF),
+            surfaceVariant = Color(0xFF241E2E),
+            onSurfaceVariant = Color(0xFFC1BACA),
+            surfaceDim = Color(0xFF0C0B13),
+            surfaceBright = Color(0xFF2F263C),
+            surfaceContainerLowest = Color(0xFF09080E),
+            surfaceContainerLow = Color(0xFF131019),
+            surfaceContainer = Color(0xFF181422),
+            surfaceContainerHigh = Color(0xFF211A2A),
+            surfaceContainerHighest = Color(0xFF30243F),
+            outline = Color(0xFF8D75A9),
+            outlineVariant = Color(0xFF40364F),
+            surfaceTint = palette.seedPrimary,
+        )
+    }
     if (!monochrome) return scheme
 
     // Black and White retain their distinct container fills in every style.

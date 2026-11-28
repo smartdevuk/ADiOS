@@ -2,14 +2,14 @@ package com.ivor.ivormusic.data
 
 /** The tab Koda opens on. The [id]s are stored and frozen. */
 enum class StartTab(val id: String) {
-    /** Wherever the user was last, which is how Koda has always opened. */
+    /** Return to the tab the viewer last used. */
     LAST("last"),
     HOME("home"),
     SEARCH("search"),
     LIBRARY("library");
 
     companion object {
-        fun fromId(id: String?): StartTab = entries.firstOrNull { it.id == id } ?: LAST
+        fun fromId(id: String?): StartTab = entries.firstOrNull { it.id == id } ?: HOME
     }
 }
 
@@ -20,7 +20,7 @@ enum class StartMode(val id: String) {
     VIDEO("video");
 
     companion object {
-        fun fromId(id: String?): StartMode = entries.firstOrNull { it.id == id } ?: LAST
+        fun fromId(id: String?): StartMode = entries.firstOrNull { it.id == id } ?: VIDEO
     }
 }
 
@@ -40,13 +40,10 @@ enum class NavTabLabels(val id: String) {
     }
 }
 
-/**
- * How Koda opens and how its navigation bar behaves, as one snapshot. The
- * defaults are the app as it shipped before any of this was a setting.
- */
+/** Normal launches open Video Home unless the viewer configures a different starting screen. */
 data class HomeNavigationCustomization(
-    val startTab: StartTab = StartTab.LAST,
-    val startMode: StartMode = StartMode.LAST,
+    val startTab: StartTab = StartTab.HOME,
+    val startMode: StartMode = StartMode.VIDEO,
     val tabLabels: NavTabLabels = NavTabLabels.AUTO,
     /** Whether the floating navigation bar slides away as a page scrolls. */
     val barHidesOnScroll: Boolean = true,

@@ -1113,7 +1113,7 @@ private fun PressingCard(s: RecapStoryScope) {
                 Line(stringResource(res), RecapType.small.copy(fontSize = 12.sp, lineHeight = 15.sp), Modifier.rise(s.clock, 4.9f + i * 0.08f), color = quiet, maxLines = 1)
             }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).rise(s.clock, 5.3f)) {
-            Line("KODA · ${r.catalog}", RecapType.small.copy(letterSpacing = 0.12.em), maxLines = 1)
+            Line("ADiOS · ${r.catalog}", RecapType.small.copy(letterSpacing = 0.12.em), maxLines = 1)
             Spacer(Modifier.weight(1f))
             Line("${playsText(context, r.plays)} · ${totalText(context, r.heardMs)}", RecapType.small, color = quiet, maxLines = 1)
         }
