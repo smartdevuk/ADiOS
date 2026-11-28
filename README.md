@@ -2,7 +2,9 @@
 
 ADiOS is a video-first YouTube client for Android. It opens on Video Home with a dark violet theme. Browse without an account, jump to a chapter by name, or pinch into a video to see something in detail. ADiOS also includes Koda’s music player, local subscriptions, playlists and downloads.
 
-Public APKs, when available, are listed under [Releases](https://github.com/smartdevuk/ADiOS/releases). You can also [build the app from source](#build-from-source).
+**[Download ADiOS 1.2 for Android (arm64 APK)](https://github.com/smartdevuk/ADiOS/releases/download/v1.2/ADiOS-1.2-arm64.apk)**
+
+[All releases](https://github.com/smartdevuk/ADiOS/releases) · [Build from source](#build-from-source)
 
 ## Install or update
 
