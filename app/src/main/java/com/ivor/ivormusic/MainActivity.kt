@@ -974,6 +974,9 @@ fun MusicApp(
 
     val videoPlayerViewModel: com.ivor.ivormusic.ui.video.VideoPlayerViewModel = viewModel()
     val shortsPlayerViewModel: com.ivor.ivormusic.ui.shorts.ShortsPlayerViewModel = viewModel()
+    LaunchedEffect(homeViewModel, videoPlayerViewModel) {
+        homeViewModel.playbackRecommendationFeeds.collect { videoPlayerViewModel.setRecommendationFeeds(it) }
+    }
 
     // Changing content modes pauses what was playing; it does not dismantle
     // it. This used to route the toggle through the players' own dismiss

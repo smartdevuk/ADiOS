@@ -435,17 +435,15 @@ fun VideoPlayerContent(
         ?: VideoPlayerViewModel.SEEK_STEP_MS
     val queueOnlyTransport = videoControls.centreButtons ==
         com.ivor.ivormusic.data.VideoCentreButtons.SKIP && queue != null
+    val previousVideo by viewModel.previousTransportVideo.collectAsState()
+    val nextVideo by viewModel.nextTransportVideo.collectAsState()
+    val previousRestarts = !queueOnlyTransport && previousVideo == null && !isLive && !currentVideo.isLive
     val canGoPrevious = if (queueOnlyTransport) {
         queue?.hasPrevious == true
     } else {
-        queue?.hasPrevious == true || (!isLive &&
-            currentPosition > com.ivor.ivormusic.data.VideoGestureCustomization.PREVIOUS_RESTART_WINDOW_MS)
+        previousVideo != null || previousRestarts
     }
-    val canGoNext = if (queueOnlyTransport) {
-        queue?.hasNext == true
-    } else {
-        queue?.hasNext == true || (!isLive && relatedVideos.isNotEmpty())
-    }
+    val canGoNext = if (queueOnlyTransport) queue?.hasNext == true else nextVideo != null
     val onPreviousVideo = {
         if (queueOnlyTransport) viewModel.playPreviousInQueue() else viewModel.playPreviousOrRestart()
     }
@@ -822,10 +820,11 @@ fun VideoPlayerContent(
                 captionTextColor = captionTextColor,
                 captionBackground = captionBackground,
                 showQueueControls = queueOnlyTransport,
-                hasPreviousInQueue = canGoPrevious,
-                hasNextInQueue = canGoNext,
-                onPreviousInQueue = onPreviousVideo,
-                onNextInQueue = onNextVideo,
+                canGoPrevious = canGoPrevious,
+                previousRestarts = previousRestarts,
+                canGoNext = canGoNext,
+                onPreviousVideo = onPreviousVideo,
+                onNextVideo = onNextVideo,
                 centreButtons = videoControls.centreButtons,
                 showSkipInSkipMode = true,
                 skipSeconds = videoControls.skipSeconds,
@@ -1111,12 +1110,15 @@ fun VideoPlayerContent(
             val infoSection: @Composable (Modifier, VideoInfoPart) -> Unit = { sectionModifier, part ->
                 VideoInfoSection(
                     video = currentVideo,
-                    // Emptied rather than flagged: the section is already
-                    // conditional on having something to show, so the switch
-                    // reuses that path instead of adding a second way for it
-                    // to be absent.
+                    upNext = if (showRelatedVideos && queue == null) nextVideo else null,
                     relatedVideos = if (showRelatedVideos) relatedVideos else emptyList(),
-                    onVideoSelect = { viewModel.playVideo(it) },
+                    onVideoSelect = { selected ->
+                        if (viewModel.queue.value == null && selected.videoId == viewModel.nextTransportVideo.value?.videoId) {
+                            viewModel.playNextOrRelated()
+                        } else {
+                            viewModel.playVideo(selected)
+                        }
+                    },
                     modifier = sectionModifier
                         .nestedScroll(pullToMinimize)
                         .background(MaterialTheme.colorScheme.surface),
@@ -1251,10 +1253,11 @@ fun VideoPlayerContent(
                         captionTextColor = captionTextColor,
                         captionBackground = captionBackground,
                         showQueueControls = queueOnlyTransport,
-                        hasPreviousInQueue = canGoPrevious,
-                        hasNextInQueue = canGoNext,
-                        onPreviousInQueue = onPreviousVideo,
-                        onNextInQueue = onNextVideo,
+                        canGoPrevious = canGoPrevious,
+                        previousRestarts = previousRestarts,
+                        canGoNext = canGoNext,
+                        onPreviousVideo = onPreviousVideo,
+                        onNextVideo = onNextVideo,
                         centreButtons = videoControls.centreButtons,
                         showSkipInSkipMode = false,
                         skipSeconds = videoControls.skipSeconds,

@@ -69,6 +69,42 @@ class ParserFixturesTest {
         }
     }
 
+    @Test
+    fun normalAutoplayCommandIsIndependentOfTheFirstRelatedCard() {
+        val root = fixture("watch_next")
+        val watch = root.getJSONObject("contents").getJSONObject("twoColumnWatchNextResults")
+        val sets = watch.getJSONObject("autoplay").getJSONObject("autoplay").getJSONArray("sets")
+        val original = sets.getJSONObject(0)
+        val normal = JSONObject(original.toString())
+        normal.getJSONObject("autoplayVideo").getJSONObject("watchEndpoint").put("videoId", "4TUTHzh1WUw")
+        original.put("mode", "OTHER")
+        sets.put(normal)
+
+        assertEquals("4TUTHzh1WUw", parseAutoplayVideoId(root))
+        watch.remove("autoplay")
+        assertEquals("MgBZpKV3AMM", parseAutoplayVideoId(root))
+        root.remove("playerOverlays")
+        assertEquals(null, parseAutoplayVideoId(root))
+    }
+
+    @Test
+    fun watchNextSkipsPlacementsAndNonVideoLockups() {
+        val root = fixture("watch_next")
+        val secondary = root.getJSONObject("contents").getJSONObject("twoColumnWatchNextResults")
+            .getJSONObject("secondaryResults").getJSONObject("secondaryResults")
+        val rows = secondary.getJSONArray("results")
+        val placement = JSONObject().put("adSlotRenderer", rows.getJSONObject(0))
+        // Even a syntactically valid video id in another card type isn't a video row.
+        val playlist = rows.getJSONObject(1)
+        playlist.getJSONObject("lockupViewModel").put("contentType", "LOCKUP_CONTENT_TYPE_PLAYLIST")
+        val organic = rows.getJSONObject(2)
+        val sectionItems = org.json.JSONArray().put(placement).put(playlist).put(organic)
+        val section = JSONObject().put("itemSectionRenderer", JSONObject().put("contents", sectionItems))
+        secondary.put("results", org.json.JSONArray().put(placement).put(section).put(organic))
+
+        assertEquals(listOf("4TUTHzh1WUw"), parseRelatedFromWatchNext(root).map { it.videoId })
+    }
+
     /**
      * The same page with another video's owner, Subscribe button and like
      * status planted outside the video's own column, where a related card or

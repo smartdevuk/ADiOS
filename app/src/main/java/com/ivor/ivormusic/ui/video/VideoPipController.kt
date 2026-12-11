@@ -57,7 +57,8 @@ fun VideoPipController(
     val videoAspectRatio by viewModel.videoAspectRatio.collectAsState()
     val videoBounds by viewModel.videoSurfaceBounds.collectAsState()
     val queue by viewModel.queue.collectAsState()
-    val relatedVideos by viewModel.relatedVideos.collectAsState()
+    val previous by viewModel.previousTransportVideo.collectAsState()
+    val next by viewModel.nextTransportVideo.collectAsState()
     val isLive by viewModel.isLive.collectAsState()
     // The Settings row writes through another ThemePreferences instance; this
     // one's change listener carries the write here, so the published params
@@ -67,13 +68,12 @@ fun VideoPipController(
     }
     val pipButtons by themePreferences.pipButtons.collectAsState()
     val videoControls by themePreferences.videoGestures.collectAsState()
-    val previousRestarts by viewModel.previousRestartsVideo.collectAsState()
     val transport = pipTransport(
-        queue = queue,
-        hasRelated = relatedVideos.isNotEmpty(),
+        hasQueue = queue != null,
+        hasPrevious = previous != null,
+        hasNext = next != null,
         isLive = isLive,
         seekOnly = pipButtons == com.ivor.ivormusic.data.ThemePreferences.PIP_BUTTONS_SEEK,
-        previousRestarts = previousRestarts,
     )
     val seekSeconds = videoControls.skipSeconds
 
@@ -192,40 +192,24 @@ fun VideoPipController(
 
 /** Which three-button row the PiP window shows around play/pause. */
 internal sealed interface PipTransport {
-    /** In a playlist: previous and next video, disabled when there is nowhere to go. */
-    data class Playlist(val hasPrevious: Boolean, val hasNext: Boolean) : PipTransport
-    /** A lone video with something related lined up: skip back, and next. */
-    data object Related : PipTransport
-    /** Nothing to move to: skip back and forward. */
+    data class Videos(val hasPrevious: Boolean, val hasNext: Boolean, val restart: Boolean) : PipTransport
     data object Seek : PipTransport
 }
 
-/**
- * One rule for both the published params and an explicit PiP entry.
- *
- * [seekOnly] is the "Skip" choice in Settings (feedback, September 2026):
- * some viewers use the window to rewatch and skip within one video and never
- * to move on, and for them a Next button is one mis-tap from losing the video.
- *
- * [previousRestarts] is the playhead being far enough in that Previous
- * restarts this video instead of leaving it. It is a boolean that flips at
- * that boundary, not the position itself, so the window is not republished
- * on every tick.
- */
+/** Use the same targets for the PiP window and explicit PiP entry. */
 internal fun pipTransport(
-    queue: com.ivor.ivormusic.data.VideoQueue?,
-    hasRelated: Boolean,
+    hasQueue: Boolean,
+    hasPrevious: Boolean,
+    hasNext: Boolean,
     isLive: Boolean,
     seekOnly: Boolean,
-    previousRestarts: Boolean = false,
-): PipTransport = when {
-    seekOnly -> PipTransport.Seek
-    queue != null -> PipTransport.Playlist(
-        hasPrevious = queue.hasPrevious || (!isLive && previousRestarts),
-        hasNext = queue.hasNext || (!isLive && hasRelated),
+): PipTransport {
+    if (seekOnly || (!hasQueue && !hasPrevious && !hasNext)) return PipTransport.Seek
+    return PipTransport.Videos(
+        hasPrevious = hasPrevious || !isLive,
+        hasNext = hasNext,
+        restart = !hasPrevious && !isLive,
     )
-    hasRelated && !isLive -> PipTransport.Related
-    else -> PipTransport.Seek
 }
 
 /**
@@ -235,17 +219,17 @@ internal fun pipTransport(
  */
 internal fun VideoPlayerViewModel.currentPipTransport(): PipTransport =
     pipTransport(
-        queue = queue.value,
-        hasRelated = relatedVideos.value.isNotEmpty(),
+        hasQueue = queue.value != null,
+        hasPrevious = previousTransportVideo.value != null,
+        hasNext = nextTransportVideo.value != null,
         isLive = isLive.value,
         seekOnly = com.ivor.ivormusic.data.ThemePreferences.pipButtonsSeekOnly(getApplication()),
-        previousRestarts = previousRestartsVideo.value,
     )
 
 /**
  * The transport row inside the PiP window: play/pause between two buttons
- * chosen by [transport] - previous/next in a playlist, back 10s and next when
- * a related video is lined up, back/forward 10s otherwise. Next was asked for
+ * chosen by [transport]. Video buttons follow the player’s history, queue and
+ * recommendations. Seek buttons move within the current video. Next was asked for
  * (feedback, September 2026): the window only ever offered seeking, so moving
  * on meant leaving PiP.
  *
@@ -306,15 +290,15 @@ internal fun pipActions(
         ).apply { isEnabled = enabled }
     }
     return when (transport) {
-        is PipTransport.Playlist -> listOf(
+        is PipTransport.Videos -> listOf(
             remoteAction(
                 activity, packageName, ACTION_PREVIOUS,
-                R.drawable.ic_media_previous, activity.getString(R.string.pip_previous)
+                R.drawable.ic_media_previous,
+                activity.getString(if (transport.restart) R.string.vp_restart_video else R.string.pip_previous)
             ).apply { isEnabled = transport.hasPrevious },
             playPause,
             next(transport.hasNext)
         )
-        PipTransport.Related -> listOf(rewind, playPause, next(true))
         PipTransport.Seek -> listOf(
             rewind,
             playPause,

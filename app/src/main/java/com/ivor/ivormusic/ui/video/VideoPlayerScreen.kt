@@ -91,6 +91,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -404,23 +405,20 @@ fun FullscreenPlayerContent(
     captionTextSize: Float = CAPTION_TEXT_SCALE_DEFAULT,
     captionTextColor: CaptionTextColor = CaptionTextColor.WHITE,
     captionBackground: CaptionBackground = CaptionBackground.TRANSLUCENT,
-    /**
-     * Playlist transport and the way into the queue. Fullscreen is where a
-     * playlist is most likely to be watched end to end, and leaving fullscreen
-     * to reach the list would put the video back in a box to do it.
-     */
+    /** Show playlist navigation even when the viewer chose the skip-only layout. */
     showQueueControls: Boolean = false,
-    hasPreviousInQueue: Boolean = false,
-    hasNextInQueue: Boolean = false,
-    onPreviousInQueue: () -> Unit = {},
-    onNextInQueue: () -> Unit = {},
+    canGoPrevious: Boolean = false,
+    previousRestarts: Boolean = false,
+    canGoNext: Boolean = false,
+    onPreviousVideo: () -> Unit = {},
+    onNextVideo: () -> Unit = {},
     /**
      * What flanks play and pause. [showQueueControls] is the shipped Skip
      * behaviour: a running playlist replaces the skip buttons. Other modes
      * draw previous and next even when there is no playlist.
      */
     centreButtons: com.ivor.ivormusic.data.VideoCentreButtons =
-        com.ivor.ivormusic.data.VideoCentreButtons.SKIP,
+        com.ivor.ivormusic.data.VideoCentreButtons.DEFAULT,
     /** Skip mode on fullscreen still shows the skip buttons when nothing is queued. */
     showSkipInSkipMode: Boolean = true,
     skipSeconds: Int = 10,
@@ -792,11 +790,12 @@ fun FullscreenPlayerContent(
                     centre = centreButtons,
                     showSkipInSkipMode = showSkipInSkipMode,
                     queueActive = showQueueControls,
-                    hasPrevious = hasPreviousInQueue,
-                    hasNext = hasNextInQueue,
+                    hasPrevious = canGoPrevious,
+                    previousRestarts = previousRestarts,
+                    hasNext = canGoNext,
                     skipSeconds = skipSeconds,
-                    onPrevious = onPreviousInQueue,
-                    onNext = onNextInQueue,
+                    onPrevious = onPreviousVideo,
+                    onNext = onNextVideo,
                     onSeekBackward = onSeekBackward,
                     onSeekForward = onSeekForward,
                     endButtonSize = 54.dp,
@@ -1100,26 +1099,15 @@ fun PortraitPlayerContent(
     liveTargetOffsetMs: Long = 0L,
     /** Jump to the live edge of the DVR window. */
     onSeekToLive: () -> Unit = {},
-    /**
-     * Shown only for a portrait live stream. Returns to the full-bleed vertical
-     * layout the stream opened in.
-     *
-     * A portrait VOD gets no such button, deliberately: the watch page's box now
-     * takes the shape of the video, so the page is a reasonable home for it, and
-     * the full-bleed layout is built around live chat with nothing to say on a
-     * finished video.
-     */
-    /**
-     * Playlist transport. Composed only while a queue is running - see
-     * [QueueSkipButton].
-     */
+    /** Show playlist navigation even when the viewer chose the skip-only layout. */
     showQueueControls: Boolean = false,
-    hasPreviousInQueue: Boolean = false,
-    hasNextInQueue: Boolean = false,
-    onPreviousInQueue: () -> Unit = {},
-    onNextInQueue: () -> Unit = {},
+    canGoPrevious: Boolean = false,
+    previousRestarts: Boolean = false,
+    canGoNext: Boolean = false,
+    onPreviousVideo: () -> Unit = {},
+    onNextVideo: () -> Unit = {},
     centreButtons: com.ivor.ivormusic.data.VideoCentreButtons =
-        com.ivor.ivormusic.data.VideoCentreButtons.SKIP,
+        com.ivor.ivormusic.data.VideoCentreButtons.DEFAULT,
     /** Portrait's shipped Skip mode shows no skip buttons unless a playlist is running. */
     showSkipInSkipMode: Boolean = false,
     skipSeconds: Int = 10,
@@ -1316,11 +1304,12 @@ fun PortraitPlayerContent(
                     centre = centreButtons,
                     showSkipInSkipMode = showSkipInSkipMode,
                     queueActive = showQueueControls,
-                    hasPrevious = hasPreviousInQueue,
-                    hasNext = hasNextInQueue,
+                    hasPrevious = canGoPrevious,
+                    previousRestarts = previousRestarts,
+                    hasNext = canGoNext,
                     skipSeconds = skipSeconds,
-                    onPrevious = onPreviousInQueue,
-                    onNext = onNextInQueue,
+                    onPrevious = onPreviousVideo,
+                    onNext = onNextVideo,
                     onSeekBackward = onSeekBackward,
                     onSeekForward = onSeekForward,
                     endButtonSize = 48.dp,
@@ -3216,6 +3205,7 @@ enum class VideoInfoPart {
 @Composable
 fun VideoInfoSection(
     video: VideoItem,
+    upNext: VideoItem?,
     relatedVideos: List<VideoItem>,
     onVideoSelect: (VideoItem) -> Unit,
     modifier: Modifier = Modifier,
@@ -3277,6 +3267,9 @@ fun VideoInfoSection(
 ) {
     // Hoisted above the LazyColumn below: its content lambda is a DSL scope,
     // not a composition scope, so remember and dialogs cannot live inside it.
+    val otherSuggestions = remember(relatedVideos, upNext?.videoId) {
+        relatedVideos.filterNot { it.videoId == upNext?.videoId }.distinctBy { it.videoId }
+    }
     val collaborators = engagement?.collaborators.orEmpty()
     val isCollab = collaborators.size > 1 && onOpenChannelId != null
     var showCollaborators by remember(video.videoId) { mutableStateOf(false) }
@@ -3585,93 +3578,100 @@ fun VideoInfoSection(
                 } // item
             } // if (!isLive && !isOffline)
             } // if (part != VideoInfoPart.RELATED)
-            // Related Videos Section
-            if (relatedVideos.isNotEmpty() && part != VideoInfoPart.DETAILS) {
-                item(key = "related_header") {
-                    Text(
-                        // "Up Next" is a promise about what plays when this ends,
-                        // and inside a playlist that promise belongs to the queue.
-                        // These are then just recommendations, and saying so is the
-                        // difference between the header being true and being wrong.
-                        text = if (queue != null) stringResource(R.string.vp_related_videos) else stringResource(R.string.ps_up_next),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+            if (part != VideoInfoPart.DETAILS) {
+                upNext?.let {
+                    watchPageSuggestions(R.string.ps_up_next, listOf(it), onVideoSelect, onRelatedLongPress)
+                }
+                watchPageSuggestions(R.string.vp_related_videos, otherSuggestions, onVideoSelect, onRelatedLongPress)
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun LazyListScope.watchPageSuggestions(
+    heading: Int,
+    videos: List<VideoItem>,
+    onVideoSelect: (VideoItem) -> Unit,
+    onLongPress: ((VideoItem) -> Unit)?,
+) {
+    if (videos.isEmpty()) return
+    item(key = heading) {
+        Text(
+            text = stringResource(heading),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+    }
+    items(videos, key = { it.videoId }) { video ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                // Long-press saves to Watch Later / a playlist,
+                // same gesture as the home feed cards
+                .combinedClickable(
+                    onClick = { onVideoSelect(video) },
+                    onLongClick = onLongPress?.let { longPress ->
+                        { longPress(video) }
+                    }
+                )
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(144.dp)
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                if (video.thumbnailUrl != null) {
+                    AsyncImage(
+                        model = video.thumbnailUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
                     )
                 }
-                items(relatedVideos, key = { it.videoId }) { relatedVideo ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                // Long-press saves to Watch Later / a playlist,
-                                // same gesture as the home feed cards
-                                .combinedClickable(
-                                    onClick = { onVideoSelect(relatedVideo) },
-                                    onLongClick = onRelatedLongPress?.let { longPress ->
-                                        { longPress(relatedVideo) }
-                                    }
-                                )
-                                .padding(vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            // Thumbnail
-                            Box(
-                                modifier = Modifier
-                                    .width(144.dp)
-                                    .aspectRatio(16f/9f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            ) {
-                                if (relatedVideo.thumbnailUrl != null) {
-                                    AsyncImage(
-                                        model = relatedVideo.thumbnailUrl,
-                                        contentDescription = null,
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Crop
-                                    )
-                                }
-                                
-                                VideoThumbnailBadge(
-                                    video = relatedVideo,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(4.dp)
-                                )
-                            }
-                            
-                            // Info
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    text = relatedVideo.title,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = relatedVideo.channelName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(Modifier.height(2.dp))
-                                val stats = listOfNotNull(
-                                    relatedVideo.viewCount.takeIf { it.isNotBlank() },
-                                    relatedVideo.uploadedDate?.takeIf { it.isNotBlank() }
-                                ).joinToString(" • ")
-                                if (stats.isNotBlank()) {
-                                    Text(
-                                        text = stats,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
+
+                VideoThumbnailBadge(
+                    video = video,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = video.channelName,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(2.dp))
+                val stats = listOfNotNull(
+                    video.viewCount.takeIf { it.isNotBlank() },
+                    video.uploadedDate?.takeIf { it.isNotBlank() }
+                ).joinToString(" • ")
+                if (stats.isNotBlank()) {
+                    Text(
+                        text = stats,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -3693,6 +3693,7 @@ internal fun PlayerCentreTransport(
     showSkipInSkipMode: Boolean,
     queueActive: Boolean,
     hasPrevious: Boolean,
+    previousRestarts: Boolean,
     hasNext: Boolean,
     skipSeconds: Int,
     onPrevious: () -> Unit,
@@ -3720,9 +3721,11 @@ internal fun PlayerCentreTransport(
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
         ) {
             if (showEnds) {
-                QueueSkipButton(
+                VideoNavigationButton(
                     icon = Icons.Rounded.SkipPrevious,
-                    contentDescription = stringResource(R.string.cd_previous),
+                    contentDescription = stringResource(
+                        if (previousRestarts) R.string.vp_restart_video else R.string.pip_previous
+                    ),
                     enabled = hasPrevious,
                     onClick = onPrevious,
                     size = sideSize,
@@ -3746,9 +3749,9 @@ internal fun PlayerCentreTransport(
                 )
             }
             if (showEnds) {
-                QueueSkipButton(
+                VideoNavigationButton(
                     icon = Icons.Rounded.SkipNext,
-                    contentDescription = stringResource(R.string.cd_next),
+                    contentDescription = stringResource(R.string.pip_next),
                     enabled = hasNext,
                     onClick = onNext,
                     size = sideSize,
@@ -3902,17 +3905,9 @@ internal fun playbackSpeedButtonLabel(speed: Float): String =
         String.format(Locale.US, "%.2f", speed).trimEnd('0').trimEnd('.')
     }
 
-/**
- * Previous / next within the playlist, flanking play/pause.
- *
- * Only composed while a queue is running: on a one-off video both buttons would
- * be permanently dead, which is the same reason the media session withdraws the
- * transport commands (see VideoPlaybackService). Disabled rather than hidden at
- * the ends of the playlist, so the pair does not shuffle sideways under a finger
- * that is already reaching for it.
- */
+/** The button keeps its place while the player has no previous or next destination. */
 @Composable
-private fun QueueSkipButton(
+private fun VideoNavigationButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     enabled: Boolean,

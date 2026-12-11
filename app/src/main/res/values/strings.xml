@@ -526,7 +526,7 @@
     <string name="cz_video_centre">Centre buttons</string>
     <string name="cz_video_centre_sub">Skip back and forward, previous and next video, or both</string>
     <string name="cz_video_centre_skip">Skip</string>
-    <string name="cz_video_centre_videos">Previous</string>
+    <string name="cz_video_centre_videos">Prev / next</string>
     <string name="cz_video_centre_both">Both</string>
     <string name="cz_video_skip_amount">Skip amount</string>
     <string name="cz_video_skip_amount_sub">Used by the skip buttons and by double-tapping either side of the video</string>
@@ -1892,6 +1892,7 @@
     <string name="pip_forward_10">Forward 10 seconds</string>
     <string name="pip_next">Next video</string>
     <string name="pip_previous">Previous video</string>
+    <string name="vp_restart_video">Restart video</string>
     <string name="shortcut_music">Music</string>
     <string name="shortcut_music_long">Open music</string>
     <string name="shortcut_videos">Videos</string>

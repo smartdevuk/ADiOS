@@ -3,8 +3,7 @@ package com.ivor.ivormusic.data
 /**
  * What flanks play and pause on the video.
  *
- * Stored ids are frozen. [SKIP] is the player as it shipped: ten-second skips
- * in fullscreen, and previous/next only while a playlist is running.
+ * Stored ids are frozen so that upgrades retain an explicit choice.
  */
 enum class VideoCentreButtons(val id: String) {
     SKIP("skip"),
@@ -12,8 +11,10 @@ enum class VideoCentreButtons(val id: String) {
     BOTH("both");
 
     companion object {
+        val DEFAULT = PREVIOUS_NEXT
+
         fun fromId(raw: String?): VideoCentreButtons =
-            entries.firstOrNull { it.id == raw } ?: SKIP
+            entries.firstOrNull { it.id == raw } ?: DEFAULT
     }
 }
 
@@ -33,8 +34,7 @@ enum class VideoTimeDisplay(val id: String) {
 
 /**
  * Which of the video player's optional gestures are on, and which controls
- * the chrome shows. Gestures default to on, and the controls default to the
- * player as it shipped before these were settings.
+ * the chrome shows. Gestures default to on.
  *
  * Pinch to fill and the swipes in and out of fullscreen stay on: they are how
  * the player is operated. Double-tap to skip stays on too, and moves by
@@ -55,7 +55,7 @@ data class VideoGestureCustomization(
     /** Seconds the controls stay up over a playing video, one of [CONTROLS_HIDE_SECONDS]. */
     val controlsHideSeconds: Int = 4,
     /** What flanks play and pause. One of [VideoCentreButtons]. */
-    val centreButtons: VideoCentreButtons = VideoCentreButtons.SKIP,
+    val centreButtons: VideoCentreButtons = VideoCentreButtons.DEFAULT,
     /** Seconds per skip, one of [SKIP_SECONDS]. Shared by the buttons and double-tap. */
     val skipSeconds: Int = 10,
     /** Elapsed over the length, or elapsed over the time left. */
@@ -82,11 +82,5 @@ data class VideoGestureCustomization(
         val HOLD_SPEEDS = listOf(2f, 3f, 4f)
         val CONTROLS_HIDE_SECONDS = listOf(2, 4, 8)
         val SKIP_SECONDS = listOf(5, 10, 15, 30)
-
-        /**
-         * A previous press inside this window leaves the video for the previous
-         * playlist item. Further in, the same press restarts the video.
-         */
-        const val PREVIOUS_RESTART_WINDOW_MS = 3_000L
     }
 }

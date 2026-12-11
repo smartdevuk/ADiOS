@@ -186,7 +186,7 @@ fun VerticalLivePlayerContent(
     onMinimizeDragDelta: (Float) -> Unit = {},
     onMinimizeDragRelease: (Float) -> Unit = {},
     centreButtons: com.ivor.ivormusic.data.VideoCentreButtons =
-        com.ivor.ivormusic.data.VideoCentreButtons.SKIP,
+        com.ivor.ivormusic.data.VideoCentreButtons.DEFAULT,
     skipSeconds: Int = 10,
     hasPrevious: Boolean = false,
     hasNext: Boolean = false,
@@ -495,6 +495,7 @@ fun VerticalLivePlayerContent(
                     showSkipInSkipMode = false,
                     queueActive = false,
                     hasPrevious = hasPrevious,
+                    previousRestarts = false,
                     hasNext = hasNext,
                     skipSeconds = skipSeconds,
                     onPrevious = onPrevious,

@@ -245,16 +245,45 @@ internal fun parseChaptersFromWatchNext(root: JSONObject): List<VideoChapter> {
 }
 
 /**
- * Related videos from a watch-next response: lockupViewModels under
- * secondaryResults (the modern shape since 2025).
+ * Read the visible recommendation rows. Other renderers in this column can
+ * contain video lockups of their own, including promotional placements.
  */
 internal fun parseRelatedFromWatchNext(root: JSONObject): List<VideoItem> {
-    val secondary = root.optJSONObject("contents")
+    val rows = root.optJSONObject("contents")
         ?.optJSONObject("twoColumnWatchNextResults")
-        ?.optJSONObject("secondaryResults") ?: return emptyList()
-    val lockups = mutableListOf<JSONObject>()
-    findObjectsByKey(secondary, "lockupViewModel", lockups)
-    return lockups.mapNotNull { parseLockupViewModel(it) }
+        ?.optJSONObject("secondaryResults")?.optJSONObject("secondaryResults")
+        ?.optJSONArray("results") ?: return emptyList()
+    val videos = mutableListOf<VideoItem>()
+    fun addRow(row: JSONObject?) {
+        val lockup = row?.optJSONObject("lockupViewModel") ?: return
+        if (lockup.optString("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO") {
+            parseLockupViewModel(lockup)?.let(videos::add)
+        }
+    }
+    for (i in 0 until rows.length()) {
+        val row = rows.optJSONObject(i) ?: continue
+        addRow(row)
+        val section = row.optJSONObject("itemSectionRenderer")?.optJSONArray("contents") ?: continue
+        for (j in 0 until section.length()) addRow(section.optJSONObject(j))
+    }
+    return videos.distinctBy { it.videoId }
+}
+
+/** The Up next command in the watch page, independently of sidebar order. */
+internal fun parseAutoplayVideoId(root: JSONObject): String? {
+    val sets = root.optJSONObject("contents")?.optJSONObject("twoColumnWatchNextResults")
+        ?.optJSONObject("autoplay")?.optJSONObject("autoplay")?.optJSONArray("sets")
+    if (sets != null) {
+        for (i in 0 until sets.length()) {
+            val set = sets.optJSONObject(i) ?: continue
+            if (set.optString("mode") != "NORMAL") continue
+            val id = set.optJSONObject("autoplayVideo")?.optJSONObject("watchEndpoint")?.optString("videoId")
+            if (!id.isNullOrBlank()) return id
+        }
+    }
+    return root.optJSONObject("playerOverlays")?.optJSONObject("playerOverlayRenderer")
+        ?.optJSONObject("autoplay")?.optJSONObject("playerOverlayAutoplayRenderer")
+        ?.optString("videoId")?.takeIf { it.isNotBlank() }
 }
 
 /**

@@ -128,21 +128,7 @@ class VideoPlaybackService : MediaSessionService() {
 
         override fun seekToNextMediaItem() = seekToNext()
 
-        /**
-         * The music player's rule, which every system surface expects: a few
-         * seconds in, previous restarts the video; right at the start it goes
-         * to the one before.
-         */
-        override fun seekToPrevious() {
-            val queue = controls()
-            if (queue?.canSkipPrevious == true &&
-                currentPosition <= maxSeekToPreviousPosition
-            ) {
-                queue.skipPrevious()
-            } else if (isCommandAvailable(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)) {
-                seekTo(0L)
-            }
-        }
+        override fun seekToPrevious() = seekToPreviousMediaItem()
 
         override fun seekToPreviousMediaItem() {
             controls()?.takeIf { it.canSkipPrevious }?.skipPrevious()

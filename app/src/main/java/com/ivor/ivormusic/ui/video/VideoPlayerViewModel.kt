@@ -52,6 +52,11 @@ import com.ivor.ivormusic.data.deviceVideoHeightCap
 import com.ivor.ivormusic.data.TimedComment
 import com.ivor.ivormusic.data.VideoEngagement
 import com.ivor.ivormusic.data.VideoItem
+import com.ivor.ivormusic.data.PlaybackRecommendationFeeds
+import com.ivor.ivormusic.data.ProfileManager
+import com.ivor.ivormusic.data.PlaybackProfile
+import com.ivor.ivormusic.data.VideoQueue
+import com.ivor.ivormusic.data.selectNextVideo
 import com.ivor.ivormusic.data.VideoQuality
 import com.ivor.ivormusic.data.VideoPlaybackCacheStream
 import com.ivor.ivormusic.data.VideoSeekPreview
@@ -72,6 +77,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -111,6 +118,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     private val context: Context get() = getApplication()
     private val youtubeRepository = YouTubeRepository(context)
     private val themePreferences = ThemePreferences(context)
+    private val profileManager = ProfileManager(context)
     private val videoHistoryRepository = com.ivor.ivormusic.data.VideoHistoryRepository(context)
 
     /**
@@ -336,14 +344,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     private val _positionMs = MutableStateFlow(0L)
     val positionMs: StateFlow<Long> = _positionMs
 
-    /**
-     * True once the playhead is past the previous-button restart window.
-     * Flips only at that boundary, so Picture-in-Picture does not republish
-     * its actions on every progress tick.
-     */
-    private val _previousRestartsVideo = MutableStateFlow(false)
-    val previousRestartsVideo: StateFlow<Boolean> = _previousRestartsVideo
-
     private val _durationMs = MutableStateFlow(0L)
     val durationMs: StateFlow<Long> = _durationMs
 
@@ -472,20 +472,35 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     private val _queue = MutableStateFlow<com.ivor.ivormusic.data.VideoQueue?>(null)
     val queue: StateFlow<com.ivor.ivormusic.data.VideoQueue?> = _queue.asStateFlow()
 
-    private val _relatedVideos = MutableStateFlow<List<VideoItem>>(emptyList())
+    private data class WatchRecommendations(
+        val videoId: String,
+        val profile: PlaybackProfile,
+        val videos: List<VideoItem>,
+        val autoplayId: String?,
+    )
+    private val watchRecommendations = MutableStateFlow<WatchRecommendations?>(null)
+    val relatedVideos: StateFlow<List<VideoItem>> = combine(
+        watchRecommendations, notInterestedRepository.hiddenVideos, notInterestedRepository.blockedChannels
+    ) { watch, _, _ -> notInterestedRepository.filter(watch?.videos.orEmpty()) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /**
-     * Up Next, minus what the user asked not to see. Derived rather than
-     * written through, so a "not interested" tap removes the row on the next
-     * frame and Undo restores it in place - see HomeViewModel.trendingVideos.
-     */
-    val relatedVideos: StateFlow<List<VideoItem>> =
-        combine(
-            _relatedVideos,
-            notInterestedRepository.hiddenVideos,
-            notInterestedRepository.blockedChannels
-        ) { videos, _, _ -> notInterestedRepository.filter(videos) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    private val feedVideos = MutableStateFlow<PlaybackRecommendationFeeds?>(null)
+
+    internal fun setRecommendationFeeds(feeds: PlaybackRecommendationFeeds) {
+        if (feeds.profile == currentWatchProfile()) feedVideos.value = feeds
+    }
+
+    private data class Visit(
+        val video: VideoItem,
+        val queue: VideoQueue?,
+        val sources: Map<String, LocalPlaybackSource>,
+    )
+    private val navigation = MutableStateFlow(VideoNavigationHistory<Visit>())
+    private var playbackGeneration = 0L
+    private val _previousTransportVideo = MutableStateFlow<VideoItem?>(null)
+    val previousTransportVideo = _previousTransportVideo.asStateFlow()
+    private val _nextTransportVideo = MutableStateFlow<VideoItem?>(null)
+    val nextTransportVideo = _nextTransportVideo.asStateFlow()
 
     /** Local hide plus best-effort account propagation - see NotInterestedActions. */
     private val notInterestedActions =
@@ -505,26 +520,26 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      */
     private fun observeProfileSwitches() {
         viewModelScope.launch {
-            com.ivor.ivormusic.data.ProfileManager(context)
-                .activeProfileId
-                .drop(1)
-                .distinctUntilChanged()
-                .collect {
+            combine(profileManager.activeProfileId, profileManager.profiles) { id, profiles ->
+                profiles.firstOrNull { it.id == id }?.let(::PlaybackProfile)
+            }.filterNotNull().distinctUntilChanged().drop(1)
+                .collectLatest { profile ->
+                    navigation.value = VideoNavigationHistory()
+                    watchRecommendations.value = null
                     youtubeRepository.clearSessionScopedInstanceCaches()
                     _engagement.value = null
                     // Cleared, so the next time comments come into view they
                     // load as the new account.
                     commentThread.clear()
-                    val playing = _currentVideo.value ?: return@collect
-                    val refreshed = runCatching {
-                        youtubeRepository.getWatchNextData(playing.videoId, playing)
-                    }.getOrNull() ?: return@collect
-                    // The user can have moved on while this was in flight.
-                    if (_currentVideo.value?.videoId != playing.videoId) return@collect
-                    _engagement.value = refreshed.engagement
-                    if (refreshed.relatedVideos.isNotEmpty()) {
-                        _relatedVideos.value = refreshed.relatedVideos
+                    val playing = _currentVideo.value ?: return@collectLatest
+                    if (_isLocalPlayback.value || ThemePreferences.isLocalOnly(context)) return@collectLatest
+                    val generation = playbackGeneration
+                    val refreshed = youtubeRepository.getWatchNextData(playing.videoId, playing)
+                    if (generation != playbackGeneration || profile != currentWatchProfile()) {
+                        return@collectLatest
                     }
+                    _engagement.value = refreshed.engagement
+                    publishWatchRecommendations(playing.videoId, profile, refreshed)
                 }
         }
     }
@@ -696,7 +711,8 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     val playbackSpeed: StateFlow<Float> = _playbackSpeed.asStateFlow()
 
     private val watchTracker = com.ivor.ivormusic.data.VideoWatchTracker(context, viewModelScope, youtubeRepository)
-    private var watchProfileId = com.ivor.ivormusic.data.ProfileManager.activeProfileId(context)
+    private fun currentWatchProfile() = PlaybackProfile(profileManager.active())
+    private var watchProfile = currentWatchProfile()
 
     // Track quality change listener to prevent leaks
     private var qualityChangeListener: Player.Listener? = null
@@ -764,13 +780,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         videoShaderControl.settings = _videoShaders.value
         viewModelScope.launch {
             themePreferences.videoShaders.collect { previewVideoShaders(it) }
-        }
-        // The system's previous/next buttons appear and disappear with the
-        // queue, which the ExoPlayer never sees.
-        viewModelScope.launch {
-            combine(_queue, relatedVideos) { _, _ -> Unit }.collect {
-                com.ivor.ivormusic.service.VideoPlaybackService.publishQueueCommands()
-            }
         }
         // The skip distance is a setting. The notification's seek buttons use
         // the player's increment, so a change has to land on the player that
@@ -972,11 +981,19 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
 
     init {
         observeProfileSwitches()
-        // Live status is declared above this init. Next on the notification
-        // withdraws when a broadcast has nowhere to go, so it has to republish
-        // when the stream turns out to be live.
+        // Session controls, mini previews and on-screen buttons follow the same destinations.
+        // Read one snapshot on a tap too, so two presses in the same frame cannot use stale data.
         viewModelScope.launch {
-            _isLive.collect {
+            val playbackChanges = combine(_currentVideo, _queue, navigation, _isLive, _isLocalPlayback) {
+                    _, _, _, _, _ -> Unit
+            }
+            val recommendationChanges = combine(
+                watchRecommendations, feedVideos, notInterestedRepository.hiddenVideos,
+                notInterestedRepository.blockedChannels, themePreferences.localOnlyMode,
+            ) { _, _, _, _, _ -> Unit }
+            combine(playbackChanges, recommendationChanges) { _, _ -> Unit }.collect {
+                _previousTransportVideo.value = previousDestination()?.video
+                _nextTransportVideo.value = nextDestination()?.video
                 com.ivor.ivormusic.service.VideoPlaybackService.publishQueueCommands()
             }
         }
@@ -1194,7 +1211,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
                     recovery.onReady()
                 }
                 if (playbackState == Player.STATE_ENDED) {
-                    if (watchProfileId == com.ivor.ivormusic.data.ProfileManager.activeProfileId(context) &&
+                    if (watchProfile == currentWatchProfile() &&
                         themePreferences.isSaveVideoHistoryEnabled() &&
                         !com.ivor.ivormusic.data.IncognitoMode.isEnabled(context)) {
                         _currentVideo.value?.videoId?.let(videoHistoryRepository::clearResumePosition)
@@ -1203,7 +1220,12 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
                     // The guard keeps a transient player/state mismatch
                     // from advancing away from a video meant to loop.
                     if (_isLooping.value) return
-                    viewModelScope.launch { handlePlaybackEnded() }
+                    val generation = playbackGeneration
+                    viewModelScope.launch {
+                        if (generation == playbackGeneration && player.playbackState == Player.STATE_ENDED) {
+                            handlePlaybackEnded()
+                        }
+                    }
                 }
             }
 
@@ -1218,7 +1240,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      * user-chosen playlist beats recommendations, and PiP may continue that
      * playlist but never wanders into related videos.
      */
-    private suspend fun handlePlaybackEnded() {
+    private fun handlePlaybackEnded() {
         // An armed end-of-video timer beats autoplay, the queue and related:
         // this video finishes, playback stops, the flag is consumed.
         if (_sleepTimerEndOfVideo.value) {
@@ -1227,14 +1249,13 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             CacheManager.setVideoPlaybackActive(VIDEO_CACHE_OWNER, false)
             return
         }
-        val activeQueue = _queue.value
-        val nextRelated = relatedVideos.value.firstOrNull()
+        val next = if (_isInPipMode) queueNeighbour(1) else nextDestination()
         when (
             resolveVideoEndAction(
                 autoplayEnabled = _isAutoplayEnabled.value,
-                queueHasNext = activeQueue?.hasNext == true,
+                queueHasNext = next is Destination.QueueEntry,
                 isInPipMode = _isInPipMode,
-                hasRelatedVideo = nextRelated != null
+                hasRelatedVideo = next != null
             )
         ) {
             VideoEndAction.STOP -> {
@@ -1245,19 +1266,8 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
                 CacheManager.setVideoPlaybackActive(VIDEO_CACHE_OWNER, false)
             }
 
-            VideoEndAction.NEXT_IN_QUEUE -> {
-                if (activeQueue != null && _exoPlayer != null) {
-                    playQueueIndex(activeQueue.index + 1)
-                }
-            }
-
-            VideoEndAction.NEXT_RELATED -> {
-                // Use the filtered list: autoplaying something the viewer
-                // marked not interested is worse than stopping.
-                if (nextRelated != null && _exoPlayer != null) {
-                    playVideo(nextRelated)
-                }
-            }
+            VideoEndAction.NEXT_IN_QUEUE, VideoEndAction.NEXT_RELATED ->
+                if (next != null) navigateTo(next, previous = false, expand = _isExpanded.value)
         }
     }
 
@@ -1273,12 +1283,13 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      */
     private fun restoreVideoSession() {
         if (_currentVideo.value != null) return
+        val generation = playbackGeneration
         viewModelScope.launch {
             val session = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 videoPlaybackSessionRepository.load()
             }
             if (session == null) return@launch
-            if (_currentVideo.value != null) return@launch
+            if (generation != playbackGeneration || _currentVideo.value != null) return@launch
 
             val videos = session.videos.map { it.toVideoItem() }
             val target = videos.getOrNull(session.currentIndex) ?: return@launch
@@ -1384,7 +1395,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
 
     /** Save a reusable per-video checkpoint, separate from the one active-session snapshot. */
     private fun saveCurrentVideoResumePosition() {
-        if (watchProfileId != com.ivor.ivormusic.data.ProfileManager.activeProfileId(context)) return
+        if (watchProfile != currentWatchProfile()) return
         val video = _currentVideo.value ?: return
         if (_isLive.value || video.isLive) return
         if (video.videoId.startsWith("external:")) return
@@ -1500,7 +1511,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
                         val position = player.currentPosition.coerceAtLeast(0L)
                         _durationMs.value = duration
                         _positionMs.value = position
-                        notePlayhead(position)
                         _progress.value = (position.toFloat() / duration).coerceIn(0f, 1f)
                         _bufferedProgress.value =
                             (player.bufferedPosition.toFloat() / duration).coerceIn(0f, 1f)
@@ -1534,7 +1544,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     /** Zeroes the progress state, so a new video does not inherit the old position. */
     private fun resetProgress() {
         _positionMs.value = 0L
-        notePlayhead(0L)
         _durationMs.value = 0L
         _progress.value = 0f
         _bufferedProgress.value = 0f
@@ -1817,6 +1826,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             playVideoAt(target, startPositionMs)
             return
         }
+        rememberDeparture(target)
         leaveLocalPlayback()
         _queue.value = queue.at(queue.index)
         lastQueueRemoval = null
@@ -1833,6 +1843,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             playDeviceVideoItem(video)
             return
         }
+        rememberDeparture(video)
         leaveLocalPlayback()
         _queue.value = null
         lastQueueRemoval = null
@@ -1859,12 +1870,14 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             playDeviceVideoItem(video)
             return
         }
+        rememberDeparture(video)
+        val changingSource = _isLocalPlayback.value
         leaveLocalPlayback()
         _queue.value = null
         // The queue this belonged to is gone, so restoring into the next one
         // would drop a video into a list it was never part of.
         lastQueueRemoval = null
-        startVideo(video, forceRestart, expand = expand)
+        startVideo(video, forceRestart || changingSource, expand = expand)
     }
 
     /**
@@ -1876,20 +1889,22 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      */
     fun playQueue(queue: com.ivor.ivormusic.data.VideoQueue) {
         if (queue.videos.isEmpty()) return
-        leaveLocalPlayback()
         val normalized = queue.at(queue.index)
+        val target = normalized.current ?: return
+        rememberDeparture(target)
+        val changingSource = _isLocalPlayback.value
+        leaveLocalPlayback()
         _queue.value = normalized
         lastQueueRemoval = null
         // A new playlist gets the full skip budget: whatever was wrong with the
         // last one has nothing to say about this one.
         recovery.onQueueMoved()
-        val target = normalized.current ?: return
-        if (_currentVideo.value?.videoId == target.videoId) {
+        if (!changingSource && _currentVideo.value?.videoId == target.videoId) {
             _isExpanded.value = true
             playFromExternal()
             return
         }
-        startVideo(target)
+        startVideo(target, forceRestart = changingSource)
     }
 
     /**
@@ -2023,6 +2038,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         title: String,
     ) {
         val target = items.getOrNull(index) ?: return
+        rememberDeparture(target, sources)
         localSourcesById = sources
         _isLocalPlayback.value = true
         _queue.value = com.ivor.ivormusic.data.VideoQueue(
@@ -2474,10 +2490,16 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      * player is not.
      */
     fun playQueueIndex(index: Int, expand: Boolean = true) {
+        if (_queue.value?.videos?.getOrNull(index) == null) return
+        navigation.value = navigation.value.clearForward()
+        startQueueEntry(index, expand, resumePositionMs = null)
+    }
+
+    private fun startQueueEntry(index: Int, expand: Boolean, resumePositionMs: Long?) {
         val active = _queue.value ?: return
         val target = active.videos.getOrNull(index) ?: return
         _queue.value = active.copy(index = index)
-        startVideo(target, forceRestart = true, expand = expand)
+        startVideo(target, forceRestart = true, resumePositionMs = resumePositionMs, expand = expand)
     }
 
     // ---------------- Editing the queue ----------------
@@ -2507,7 +2529,10 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
 
     fun moveQueueItem(from: Int, to: Int) {
         val active = _queue.value ?: return
-        _queue.value = active.moved(from, to)
+        val moved = active.moved(from, to)
+        if (moved === active) return
+        navigation.value = navigation.value.clearForward()
+        _queue.value = moved
     }
 
     /**
@@ -2518,6 +2543,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         val active = _queue.value ?: return
         val video = active.videos.getOrNull(at) ?: return
         val next = active.removedAt(at) ?: return
+        navigation.value = navigation.value.clearForward()
         lastQueueRemoval = QueueRemoval(video, at)
         _queue.value = next
     }
@@ -2532,6 +2558,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         val removal = lastQueueRemoval ?: return
         lastQueueRemoval = null
         val active = _queue.value ?: return
+        navigation.value = navigation.value.clearForward()
         _queue.value = active.withInserted(listOf(removal.video), removal.at)
     }
 
@@ -2545,6 +2572,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      * playing at all there is no "next", so it just plays.
      */
     fun enqueueVideo(video: VideoItem, playNext: Boolean) {
+        navigation.value = navigation.value.clearForward()
         val active = _queue.value
         if (active == null) {
             val current = _currentVideo.value
@@ -2562,70 +2590,117 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         }
     }
 
-    /** Next video in the playlist. No-op at the end of it. */
+    private sealed interface Destination {
+        val video: VideoItem
+
+        data class QueueEntry(override val video: VideoItem, val index: Int) : Destination
+        data class Visited(val visit: Visit) : Destination {
+            override val video get() = visit.video
+        }
+        data class Suggested(override val video: VideoItem) : Destination
+    }
+
+    private fun currentVisit(): Visit? =
+        _currentVideo.value?.let { Visit(it, _queue.value, localSourcesById) }
+
+    private fun rememberDeparture(target: VideoItem, sources: Map<String, LocalPlaybackSource> = emptyMap()) {
+        val current = currentVisit() ?: return
+        if (current.video.videoId != target.videoId || current.sources[target.videoId] != sources[target.videoId]) {
+            navigation.value = navigation.value.leave(current)
+        } else {
+            navigation.value = navigation.value.clearForward()
+        }
+    }
+
+    private fun queueNeighbour(delta: Int): Destination.QueueEntry? {
+        val queue = _queue.value ?: return null
+        val index = queue.index + delta
+        return queue.videos.getOrNull(index)?.let { Destination.QueueEntry(it, index) }
+    }
+
+    private fun previousDestination(): Destination? =
+        queueNeighbour(-1) ?: navigation.value.back.lastOrNull()?.let { Destination.Visited(it) }
+
+    private fun nextDestination(): Destination? {
+        val visit = currentVisit() ?: return null
+        // Previous may have returned us to the middle of a playlist. Retrace that step
+        // before advancing its queue, but only at the exact occurrence we returned to.
+        navigation.value.forwardFrom(visit) { original, now ->
+            original.video.videoId == now.video.videoId && original.queue == now.queue &&
+                original.sources === now.sources
+        }?.let { return Destination.Visited(it) }
+        queueNeighbour(1)?.let { return it }
+        val current = visit.video
+        if (_isLocalPlayback.value || _isLive.value || current.isLive || ThemePreferences.isLocalOnly(context)) return null
+        val profile = currentWatchProfile()
+        val watch = watchRecommendations.value?.takeIf { it.videoId == current.videoId && it.profile == profile }
+        val feeds = feedVideos.value?.takeIf { it.profile == profile }
+        return selectNextVideo(
+            current = current,
+            related = notInterestedRepository.filter(watch?.videos.orEmpty()),
+            autoplayVideoId = watch?.autoplayId,
+            subscriptions = notInterestedRepository.filter(feeds?.subscriptions.orEmpty()),
+            home = notInterestedRepository.filter(feeds?.home.orEmpty()),
+            excludedIds = navigation.value.recentIds.toSet(),
+        )?.let { Destination.Suggested(it) }
+    }
+
+    /** Queue addresses preserve duplicate entries. A visit also restores its offline sources. */
+    private fun navigateTo(target: Destination, previous: Boolean, expand: Boolean) {
+        when (target) {
+            is Destination.QueueEntry ->
+                startQueueEntry(target.index, expand, resumePositionMs = if (previous) 0L else null)
+            is Destination.Visited -> {
+                val current = currentVisit() ?: return
+                navigation.value = if (previous) {
+                    navigation.value.stepBack(current)
+                } else {
+                    navigation.value.stepForward(current)
+                }
+                _queue.value = target.visit.queue
+                localSourcesById = target.visit.sources
+                lastQueueRemoval = null
+                recovery.onQueueMoved()
+                startVideo(target.video, forceRestart = true, resumePositionMs = 0L, expand = expand)
+            }
+            is Destination.Suggested -> playVideo(target.video, expand = expand)
+        }
+    }
+
     fun playNextInQueue() {
-        val active = _queue.value ?: return
-        if (active.hasNext) playQueueIndex(active.index + 1)
+        queueNeighbour(1)?.let { navigateTo(it, previous = false, expand = _isExpanded.value) }
     }
 
-    /**
-     * Next for a surface with a single Next button and no room to explain it -
-     * the PiP window and the player's previous/next buttons: the playlist's
-     * next video, or else the related video autoplay would pick (the filtered
-     * list, so nothing marked not interested). A live stream has no up-next.
-     * PiP never autoplays into a related video on its own; a tap is a request.
-     */
-    fun playNextOrRelated(expand: Boolean = true) {
-        val active = _queue.value
-        if (active?.hasNext == true) {
-            playQueueIndex(active.index + 1, expand)
-            return
-        }
-        if (_isLive.value) return
-        relatedVideos.value.firstOrNull()?.let { playVideo(it, expand = expand) }
-    }
-
-    /** Previous video in the playlist. No-op at the start of it. */
     fun playPreviousInQueue(expand: Boolean = true) {
-        val active = _queue.value ?: return
-        if (active.hasPrevious) playQueueIndex(active.index - 1, expand)
+        queueNeighbour(-1)?.let { navigateTo(it, previous = true, expand = expand) }
     }
 
-    /**
-     * Previous on the player's own buttons. Further than a few seconds into
-     * the video, the press restarts it. A second press, already at the start,
-     * goes to the previous playlist item when there is one.
-     *
-     * Restarts with [seekTo], not [playFromBeginning]: that one also forgets
-     * the resume point, which is the resume notice's action, not this button's.
-     */
-    fun playPreviousOrRestart() {
-        val position = deferredRestorePositionMs ?: _exoPlayer?.currentPosition ?: _positionMs.value
-        if (!_isLive.value &&
-            position > com.ivor.ivormusic.data.VideoGestureCustomization.PREVIOUS_RESTART_WINDOW_MS
-        ) {
-            seekTo(0L)
-            return
+    fun playNextOrRelated(expand: Boolean = true) {
+        nextDestination()?.let { navigateTo(it, previous = false, expand = expand) }
+    }
+
+    fun playPreviousOrRestart(expand: Boolean = _isExpanded.value) {
+        val current = _currentVideo.value ?: return
+        val previous = previousDestination()
+        if (previous != null) {
+            navigateTo(previous, previous = true, expand = expand)
+        } else if (!_isLive.value && !current.isLive) {
+            if (_isLoading.value || _playbackError.value != null) {
+                // An outstanding load may still apply its saved checkpoint after a seek.
+                startVideo(current, forceRestart = true, resumePositionMs = 0L, expand = expand)
+            } else {
+                seekTo(0L, precise = true)
+                playFromExternal()
+            }
         }
-        playPreviousInQueue(expand = _isExpanded.value)
     }
 
-    /**
-     * Previous/next for the system's media controls - the notification, lock
-     * screen, headset and Bluetooth buttons. Next matches the PiP window's
-     * (the playlist's next, else the related video autoplay would pick);
-     * previous is the playlist's only. Neither changes whether the player is
-     * open or minimised: a press from the lock screen should not pop the player
-     * open behind it, and one from the shade should not collapse it.
-     */
     private val sessionQueueControls = object : com.ivor.ivormusic.service.VideoPlaybackService.QueueControls {
-        override val canSkipNext: Boolean
-            get() = _queue.value?.hasNext == true ||
-                (!_isLive.value && relatedVideos.value.isNotEmpty())
-        override val canSkipPrevious: Boolean
-            get() = _queue.value?.hasPrevious == true
+        override val canSkipNext get() = _nextTransportVideo.value != null
+        override val canSkipPrevious get() = _previousTransportVideo.value != null ||
+            (!_isLive.value && _currentVideo.value?.isLive == false)
         override fun skipNext() = playNextOrRelated(expand = _isExpanded.value)
-        override fun skipPrevious() = playPreviousInQueue(expand = _isExpanded.value)
+        override fun skipPrevious() = playPreviousOrRestart(expand = _isExpanded.value)
     }
 
     /**
@@ -2668,7 +2743,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         // profile's last meaningful checkpoint for that video.
         saveCurrentVideoResumePosition()
         watchTracker.close()
-        watchProfileId = com.ivor.ivormusic.data.ProfileManager.activeProfileId(context)
+        watchProfile = currentWatchProfile()
         val checkpointMs = if (resumePositionMs == null &&
             themePreferences.isSaveVideoHistoryEnabled() && !video.isLive &&
             !video.videoId.startsWith("external:")
@@ -2686,6 +2761,8 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         // explicit seek is something the viewer just did.
         _resumedFromMs.value = checkpointMs?.takeIf { it > 0L }
 
+        playbackGeneration++
+        navigation.value = navigation.value.played(video.videoId)
         videoLoader.begin()
         if (!deferStreamLoad) deferredRestorePositionMs = null
 
@@ -2745,7 +2822,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         resetSponsorBlock()
         _availableQualities.value = emptyList()
         _currentQuality.value = null
-        _relatedVideos.value = emptyList() // Clear previous related
+        watchRecommendations.value = null
         _chapters.value = emptyList() // Clear previous chapters
         _seekPreview.value = null // Never show a frame from the previous video
         _captionTracks.value = emptyList() // Clear previous caption tracks
@@ -2809,7 +2886,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         val duration = (video.duration.coerceAtLeast(0L) * 1_000L)
         deferredRestorePositionMs = position
         _positionMs.value = position
-        notePlayhead(position)
         _durationMs.value = duration
         _progress.value = if (duration > 0L) {
             (position.toFloat() / duration).coerceIn(0f, 1f)
@@ -2924,7 +3000,8 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
 
     /** The one `/next` for this video arrived. */
     private fun applyWatchNext(watchNext: com.ivor.ivormusic.data.WatchNextData) {
-        _engagement.value = watchNext.engagement
+        val currentProfile = watchProfile == currentWatchProfile()
+        if (currentProfile) _engagement.value = watchNext.engagement
         if (watchNext.updatedVideoItem != null) {
             val wasNameless = _currentVideo.value?.title.isNullOrBlank()
             _currentVideo.value = watchNext.updatedVideoItem
@@ -2935,8 +3012,9 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             // to swap a thumbnail size.
             if (wasNameless) refreshNowPlayingMetadata()
         }
-        if (watchNext.relatedVideos.isNotEmpty()) {
-            _relatedVideos.value = watchNext.relatedVideos
+        val playingId = _currentVideo.value?.videoId ?: return
+        if (currentProfile) {
+            publishWatchRecommendations(playingId, watchProfile, watchNext)
         }
         // A download played offline may already show its saved chapters; an
         // answer without any does not take them away.
@@ -2946,6 +3024,14 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         // Opening the chat panel now costs one poll instead of a second
         // watch-next round trip plus its parse.
         liveSession.setChatContinuation(watchNext.liveChatContinuation)
+    }
+
+    private fun publishWatchRecommendations(
+        videoId: String,
+        profile: PlaybackProfile,
+        data: com.ivor.ivormusic.data.WatchNextData,
+    ) {
+        watchRecommendations.value = WatchRecommendations(videoId, profile, data.relatedVideos, data.autoplayVideoId)
     }
 
     private fun startWatchTracking() {
@@ -3462,6 +3548,10 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     }
 
     fun closePlayer() {
+        playbackGeneration++
+        videoLoader.begin()
+        navigation.value = VideoNavigationHistory()
+        watchRecommendations.value = null
         watchTracker.close()
         cancelSleepTimer()
         saveCurrentVideoResumePosition()
@@ -3547,7 +3637,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             val position = (restoredPosition + deltaMs).coerceIn(0L, duration)
             deferredRestorePositionMs = position
             _positionMs.value = position
-            notePlayhead(position)
             _progress.value = if (duration != Long.MAX_VALUE) {
                 (position.toFloat() / duration).coerceIn(0f, 1f)
             } else {
@@ -3629,7 +3718,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             val position = positionMs.coerceIn(0L, duration)
             deferredRestorePositionMs = position
             _positionMs.value = position
-            notePlayhead(position)
             _progress.value = if (duration != Long.MAX_VALUE) {
                 (position.toFloat() / duration).coerceIn(0f, 1f)
             } else {
@@ -3638,7 +3726,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             return
         }
         val position = positionMs.coerceAtLeast(0L)
-        notePlayhead(position)
         _exoPlayer?.let { seekPlayerTo(it, position, precise) }
     }
 
@@ -3648,13 +3735,6 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         player.setSeekBackIncrementMs(stepMs)
         player.setSeekForwardIncrementMs(stepMs)
         com.ivor.ivormusic.service.VideoPlaybackService.refreshSeekButtons()
-    }
-
-    /** Remember whether Previous would restart, and only when that answer changes. */
-    private fun notePlayhead(positionMs: Long) {
-        val restarts = positionMs >
-            com.ivor.ivormusic.data.VideoGestureCustomization.PREVIOUS_RESTART_WINDOW_MS
-        if (_previousRestartsVideo.value != restarts) _previousRestartsVideo.value = restarts
     }
 
     /** The viewer has read the resume notice and wants it gone. */

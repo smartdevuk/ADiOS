@@ -10,7 +10,7 @@ ADiOS is a video-first YouTube client for Android. It opens on Video Home with a
 
 1. Download the arm64 APK on your phone. It runs on 64-bit ARM phones with Android 8.0 or newer, including the Poco X8 Pro.
 2. Open the downloaded APK. If Android asks for permission, allow the browser or file manager you opened it with to install this app.
-3. Choose **Install** on a new device or **Update** if you already have Watchamacallit 1.1 or PORT22 Video 1.0. Install directly over that version to keep your watch history, downloads and settings.
+3. Choose **Install** on a new device or **Update** if you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0. Install directly over that version to keep your watch history, downloads and settings.
 
 The official ADiOS releases use the original fork’s signing key and Android application ID, `uk.smartdev.port22.video`. You can have ADiOS, YouTube and upstream Koda installed side by side.
 
@@ -18,12 +18,17 @@ The official ADiOS releases use the original fork’s signing key and Android ap
 
 | To | In the video player |
 | --- | --- |
+| Go back or forward | Tap the video to show **Previous** and **Next** beside Play. Previous plays the last video from the start. On the first video, it replays the current one. Next moves forward again after you go back. |
 | Find a chapter | Drag the timeline. The name at your finger changes as you cross chapter boundaries, even on videos without preview images. Tap the chapter label to open the chapter list. |
 | Switch to full screen | Tap the video to show the controls, then tap the bottom-right fullscreen button. Tap the same corner to return. |
 | Look more closely | Pinch with two fingers to zoom from 1× to 8× on the watch page or in full screen. Drag with one finger to pan while enlarged. Pinch back to 1× or tap the reset control to restore the framing. |
 | Speed through a section | Hold the video for 2× playback, then release to return to your previous speed. |
 
-On Video Home, scroll vertically through the feed and swipe horizontally within a shelf to browse its videos. The Shorts shelf opens a vertical swipe player. Autoplay advances through your queue first, then uses related videos. You can change both Shorts and autoplay in Settings.
+On Video Home, scroll vertically through the feed and swipe horizontally within a shelf to browse its videos. The Shorts shelf opens a vertical swipe player. You can change both Shorts and autoplay in Settings.
+
+Next and autoplay follow your queue first. For a standalone video, ADiOS looks for YouTube’s Up next pick among the ordinary video recommendations. It also uses related videos and already-loaded suggestions from your personal Home or subscription feed. It skips promotional placements and screens for obvious sales pitches and unrelated crypto videos. If there is no suitable choice, playback stops. You can still press Next with autoplay turned off.
+
+If you previously customised the centre buttons, open **Settings → Customization → Video player → Centre buttons**. Choose **Prev / next** or **Both** to show the video navigation controls. Double-tapping either side of the video still seeks within it.
 
 ## Sign in to YouTube
 

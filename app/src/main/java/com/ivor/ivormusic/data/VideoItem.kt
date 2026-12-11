@@ -614,7 +614,9 @@ data class WatchNextData(
      * the watch-next tree is a multi-megabyte parse and re-fetching it was the
      * single biggest cost of opening chat.
      */
-    val liveChatContinuation: String? = null
+    val liveChatContinuation: String? = null,
+    /** The normal watch page's explicit Up next target, when supplied. */
+    val autoplayVideoId: String? = null,
 )
 
 /**
@@ -650,6 +652,23 @@ data class CaptionTrack(
     }
 }
 
+internal data class PlaybackProfile(val id: String, val kind: ProfileKind) {
+    constructor(profile: Profile) : this(profile.id, profile.kind)
+}
+
+internal data class PlaybackRecommendationFeeds(
+    val profile: PlaybackProfile,
+    val home: List<VideoItem> = emptyList(),
+    val subscriptions: List<VideoItem> = emptyList(),
+) {
+    fun withHomePage(requestProfile: PlaybackProfile, page: VideoFeedPage): PlaybackRecommendationFeeds? {
+        if (requestProfile != profile) return null
+        // Cold-start Home can search for popular videos. Its results should
+        // never become autoplay suggestions just because Home displayed them.
+        return copy(home = if (page.isPersonalizedHome) page.videos else emptyList())
+    }
+}
+
 /**
  * One page of the video home feed. [continuation] is the InnerTube token for
  * the next page (browse continuation), or null when the source can't page
@@ -657,7 +676,9 @@ data class CaptionTrack(
  */
 data class VideoFeedPage(
     val videos: List<VideoItem>,
-    val continuation: String? = null
+    val continuation: String? = null,
+    /** The account Home page or a mix seeded by this profile’s watch history. */
+    val isPersonalizedHome: Boolean = false
 )
 
 /**

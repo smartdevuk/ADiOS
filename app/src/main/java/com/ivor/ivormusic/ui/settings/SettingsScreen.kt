@@ -788,9 +788,8 @@ fun SettingsScreen(
                 showAuthDialog = true
             },
             onSignOut = {
-                sessionManager.clearSession()
-                isLoggedIn = false
                 onLogoutClick()
+                isLoggedIn = sessionManager.isLoggedIn()
             },
             // Google's login page auto-continues as whoever the WebView jar
             // already holds, so both paths clear it first - and wait for the

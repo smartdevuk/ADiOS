@@ -15,6 +15,9 @@ import com.ivor.ivormusic.data.SongSource
 import com.ivor.ivormusic.data.SubscriptionTransfer
 import com.ivor.ivormusic.data.UNKNOWN_ARTIST
 import com.ivor.ivormusic.data.FolderInfo
+import com.ivor.ivormusic.data.PlaybackProfile
+import com.ivor.ivormusic.data.PlaybackRecommendationFeeds
+import com.ivor.ivormusic.data.ProfileManager
 import com.ivor.ivormusic.data.VideoItem
 import com.ivor.ivormusic.data.ArtistItem
 import com.ivor.ivormusic.data.PlaylistDisplayItem
@@ -68,6 +71,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val youtubeRepository = YouTubeRepository(application)
     private val playlistRepository = com.ivor.ivormusic.data.PlaylistRepository(application)
     private val sessionManager = SessionManager(application)
+    private val profileManager = ProfileManager(application)
 
     // Cached account-history frequency; load only when requested, off the UI thread.
     private val _channelWatchCounts = MutableStateFlow<Map<String, Int>>(
@@ -975,6 +979,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             // is warmed for the Subscriptions tab on its own.
             loadSubscriptionMix()
             _trendingVideos.value = emptyList()
+            playbackFeeds.value = playbackFeeds.value.copy(home = emptyList())
             _isVideoLoading.value = false
             _isVideoLoadingMore.value = false
             videoFeedContinuation = null
@@ -1211,7 +1216,37 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _isSubscriptionsLoading = MutableStateFlow(false)
     val isSubscriptionsLoading: StateFlow<Boolean> = _isSubscriptionsLoading.asStateFlow()
 
-    private val _subscriptionFeed = MutableStateFlow<List<VideoItem>>(emptyList())
+    // Capture the owner with the rows. Combining a live profile id with untagged
+    // cached lists could briefly offer another profile's videos after a switch.
+    private val playbackFeeds = MutableStateFlow(PlaybackRecommendationFeeds(PlaybackProfile(profileManager.active())))
+
+    private var subscriptionVideos: List<VideoItem>
+        get() = playbackFeeds.value.subscriptions
+        set(videos) { playbackFeeds.value = playbackFeeds.value.copy(subscriptions = videos) }
+
+    internal val playbackRecommendationFeeds = combine(
+        playbackFeeds,
+        themePreferences.videoFeed,
+        themePreferences.videoHomeConfiguration,
+        themePreferences.hideWatchedInFeed,
+        videoHistoryRepository.history,
+    ) { feeds, options, homeConfig, hideWatchedInSubscriptions, history ->
+        val watched = if (options.hideWatchedOnHome || hideWatchedInSubscriptions) {
+            history.mapTo(HashSet()) { it.videoId }
+        } else emptySet()
+        fun visible(videos: List<VideoItem>, hideWatched: Boolean) =
+            com.ivor.ivormusic.ui.video.VideoFeedFilter(
+                showPosts = false,
+                showLive = options.showLive,
+                hideWatched = hideWatched,
+                watchedIds = watched,
+                hideRestricted = options.hideRestricted,
+            ).apply(videos)
+        feeds.copy(
+            home = if (homeConfig.recommendationsEnabled) visible(feeds.home, options.hideWatchedOnHome) else emptyList(),
+            subscriptions = visible(feeds.subscriptions, hideWatchedInSubscriptions),
+        )
+    }.distinctUntilChanged()
 
     /**
      * The subscriptions feed, minus what the user asked not to see. A channel
@@ -1221,7 +1256,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      */
     val subscriptionFeed: StateFlow<List<VideoItem>> =
         combine(
-            _subscriptionFeed,
+            playbackFeeds.map { it.subscriptions }.distinctUntilChanged(),
             notInterestedRepository.hiddenVideos,
             notInterestedRepository.blockedChannels
         ) { videos, _, _ -> notInterestedRepository.filter(videos) }
@@ -1289,7 +1324,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         if (snapshot.key != subscriptionFeedKey() || snapshot.videos.isEmpty()) return false
         val age = System.currentTimeMillis() - snapshot.fetchedAtMs
         if (interval != com.ivor.ivormusic.data.ThemePreferences.SUBS_REFRESH_MANUAL && age > interval * 60_000L) return false
-        _subscriptionFeed.value = snapshot.videos.withoutBlockedShorts()
+        subscriptionVideos = snapshot.videos.withoutBlockedShorts()
         resetSubscriptionFeedPaging()
         subscriptionFeedTokenUnknown = true
         _subscriptionFeedError.value = null
@@ -1560,7 +1595,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     ) {
                         if (!restoreCachedSubscriptionFeed()) loadSubscriptionFeed(force = true)
                     } else {
-                        _subscriptionFeed.value = emptyList()
+                        subscriptionVideos = emptyList()
                         resetSubscriptionFeedPaging()
                         _subscriptionFeedError.value = null
                     }
@@ -1582,8 +1617,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun observeProfileSwitches() {
         viewModelScope.launch {
-            com.ivor.ivormusic.data.ProfileManager(getApplication())
-                .activeProfileId
+            profileManager.activeProfileId
                 .drop(1)
                 .distinctUntilChanged()
                 .collect { resetForProfileChange() }
@@ -1597,6 +1631,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * reason - but follows it with a reload rather than leaving the app empty.
      */
     private fun resetForProfileChange() {
+        resetPlaybackFeeds()
         resetVideoLibraryPagination()
         youtubeRepository.clearSessionScopedInstanceCaches()
         // Signed-in search is personalised, so serving one account's results
@@ -1613,7 +1648,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _likedSongs.value = emptyList()
         _youtubePlaylists.value = emptyList()
         _accountChannels.value = emptyList()
-        _subscriptionFeed.value = emptyList()
         resetSubscriptionFeedPaging()
 
         // Both modes are emptied, not just the visible one. Toggling modes
@@ -1795,7 +1829,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         // thread frame cannot both pass the guard and start duplicate work.
         _isSubscriptionFeedLoading.value = true
         // A page asked for before this refresh belongs to the list it replaces.
-        subscriptionFeedGeneration++
+        val generation = ++subscriptionFeedGeneration
         _isSubscriptionFeedLoadingMore.value = false
         viewModelScope.launch {
             _subscriptionFeedError.value = null
@@ -1815,6 +1849,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     com.ivor.ivormusic.data.VideoFeedPage(emptyList())
                 }
+                if (generation != subscriptionFeedGeneration) return@launch
                 val accountFeed = accountPage.videos
 
                 val channels = if (useLocal) groupFilteredLocalChannels() else emptyList()
@@ -1831,14 +1866,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     ) { done, total -> _subscriptionFeedProgress.value = done to total }
                 } else emptyList()
 
-                _subscriptionFeed.value = mergeFeeds(accountFeed, localFeed).withoutBlockedShorts()
+                if (generation != subscriptionFeedGeneration) return@launch
+                subscriptionVideos = mergeFeeds(accountFeed, localFeed).withoutBlockedShorts()
                 subscriptionFeedContinuation = accountPage.continuation
                 subscriptionFeedTokenUnknown = false
-                if (_subscriptionFeed.value.isNotEmpty()) {
-                    subscriptionFeedCache.write(_subscriptionFeed.value, subscriptionFeedKey(), _selectedGroupId.value)
+                if (subscriptionVideos.isNotEmpty()) {
+                    subscriptionFeedCache.write(subscriptionVideos, subscriptionFeedKey(), _selectedGroupId.value)
                     _subscriptionFeedUpdatedAt.value = System.currentTimeMillis()
                 }
-                if (_subscriptionFeed.value.isEmpty() && (useAccount || channels.isNotEmpty())) {
+                if (subscriptionVideos.isEmpty() && (useAccount || channels.isNotEmpty())) {
                     // Only blame the connection when nothing was reachable.
                     // Channels that answer but have nothing recent are a normal
                     // empty feed, and telling someone to check a connection that
@@ -1893,7 +1929,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun loadMoreSubscriptionFeed() {
         if (_isSubscriptionFeedLoading.value || _isSubscriptionFeedLoadingMore.value) return
-        if (_subscriptionFeed.value.isEmpty()) return
+        if (subscriptionVideos.isEmpty()) return
         val token = subscriptionFeedContinuation
         if (token == null && !(subscriptionFeedTokenUnknown && shouldUseAccountSubscriptions())) return
         if (com.ivor.ivormusic.data.YouTubeRateLimit.isHeld()) return
@@ -1909,9 +1945,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 if (generation != subscriptionFeedGeneration) return@launch
                 subscriptionFeedTokenUnknown = false
                 subscriptionFeedContinuation = page.continuation
-                val known = _subscriptionFeed.value.mapTo(HashSet()) { it.videoId }
+                val known = subscriptionVideos.mapTo(HashSet()) { it.videoId }
                 val fresh = page.videos.withoutBlockedShorts().filter { known.add(it.videoId) }
-                if (fresh.isNotEmpty()) _subscriptionFeed.value = _subscriptionFeed.value + fresh
+                if (fresh.isNotEmpty()) subscriptionVideos = subscriptionVideos + fresh
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -2045,7 +2081,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                     // now, so they are asked first. With hundreds followed and
                     // only recent posts wanted, a plain shuffle spends its
                     // browses on channels that went quiet years ago.
-                    val active = (_subscriptionFeed.value + _trendingVideos.value)
+                    val active = (subscriptionVideos + _trendingVideos.value)
                         .mapNotNullTo(HashSet()) { it.channelId }
                     val (uploading, quiet) = channels
                         .filterNot { notInterestedRepository.isChannelBlocked(it.channelId) }
@@ -2604,7 +2640,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Drop a locally followed channel. Account subscriptions are untouched. */
     fun unsubscribeLocally(channelId: String) {
         localSubscriptionsRepository.unsubscribe(channelId)
-        _subscriptionFeed.value = _subscriptionFeed.value.filterNot { it.channelId == channelId }
+        subscriptionVideos = subscriptionVideos.filterNot { it.channelId == channelId }
     }
 
     fun isLocallySubscribed(channelId: String?): Boolean =
@@ -3864,9 +3900,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
     
     fun logout() {
+        val previousId = activeProfileIdNow()
+        sessionManager.clearSession()
+        // Removing one of several profiles already resets and reloads the new
+        // account through observeProfileSwitches. Its feeds belong to it.
+        if (activeProfileIdNow() != previousId) return
         resetVideoLibraryPagination()
         clearShortsFeed()
-        sessionManager.clearSession()
+        resetPlaybackFeeds()
+        _trendingVideos.value = emptyList()
         _isYouTubeConnected.value = false
         _userAvatar.value = null
         _userName.value = null
@@ -3885,7 +3927,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         // subscriptions outlive the session - so the account's half has to be
         // dropped explicitly, or it would sit there unreachable and stale.
         _accountChannels.value = emptyList()
-        _subscriptionFeed.value = emptyList()
         resetSubscriptionFeedPaging()
         loadSubscriptionFeed(force = true)
         loadYouTubeRecommendations(force = true)
@@ -3946,6 +3987,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private var videoHomeRequest: kotlinx.coroutines.Deferred<com.ivor.ivormusic.data.VideoFeedPage>? = null
     private var videoHomeLoadGeneration = 0L
 
+    private fun resetPlaybackFeeds() {
+        videoHomeRequest?.cancel()
+        videoHomeRequest = null
+        playbackFeeds.value = PlaybackRecommendationFeeds(PlaybackProfile(profileManager.active()))
+    }
+
     /**
      * One page of the video feed, or null if it did not arrive in time.
      *
@@ -3966,7 +4013,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             ?: viewModelScope.async(kotlinx.coroutines.Dispatchers.IO) {
                 youtubeRepository.getTrendingVideos()
             }.also { videoHomeRequest = it }
-        return kotlinx.coroutines.withTimeoutOrNull(VIDEO_FEED_DEADLINE_MS) { request.await() }
+        val requestProfile = PlaybackProfile(profileManager.active())
+        val page = kotlinx.coroutines.withTimeoutOrNull(VIDEO_FEED_DEADLINE_MS) { request.await() } ?: return null
+        if (request !== videoHomeRequest) return null
+        val updated = playbackFeeds.value.withHomePage(requestProfile, page) ?: return null
+        if (themePreferences.areVideoRecommendationsEnabled()) playbackFeeds.value = updated
+        return page
     }
 
     /**
@@ -4213,10 +4265,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val generation = ++shortsFeedGeneration
-        val profileId = com.ivor.ivormusic.data.ProfileManager(app).activeProfileId.value
+        val profileId = profileManager.activeProfileId.value
         val session = sessionManager.captureSession()
         fun isCurrent(): Boolean = generation == shortsFeedGeneration &&
-            com.ivor.ivormusic.data.ProfileManager(app).activeProfileId.value == profileId &&
+            profileManager.activeProfileId.value == profileId &&
             (if (session != null) sessionManager.currentSession(session) != null
              else sessionManager.captureSession() == null)
         _isShortsLoading.value = true

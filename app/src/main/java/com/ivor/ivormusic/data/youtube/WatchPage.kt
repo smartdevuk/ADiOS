@@ -53,6 +53,7 @@ internal class WatchPage(
                 },
                 updatedVideoItem = parseVideoMetadataFromWatchNext(videoId, root, baseVideo),
                 relatedVideos = parseRelatedFromWatchNext(root),
+                autoplayVideoId = parseAutoplayVideoId(root),
                 chapters = try {
                     parseChaptersFromWatchNext(root)
                 } catch (e: kotlinx.coroutines.CancellationException) {

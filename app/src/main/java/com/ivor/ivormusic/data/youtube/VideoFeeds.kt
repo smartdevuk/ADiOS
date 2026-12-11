@@ -86,7 +86,7 @@ internal class VideoFeeds(
             val tasteFeed = getTasteBasedVideos()
             if (tasteFeed.isNotEmpty()) {
                 KLog.d(YOUTUBE_TAG, "Got ${tasteFeed.size} taste-based videos")
-                return VideoFeedPage(tasteFeed)
+                return VideoFeedPage(tasteFeed, isPersonalizedHome = true)
             }
         } catch (e: CancellationException) {
             throw e
@@ -137,7 +137,11 @@ internal class VideoFeeds(
             val root = JSONObject(raw)
             val videos = parseVideosFromYouTubeJson(raw, parsedRoot = root)
             KLog.d(YOUTUBE_TAG, "Parsed ${videos.size} personalized videos")
-            VideoFeedPage(videos, extractRichGridContinuation(root))
+            VideoFeedPage(
+                videos,
+                extractRichGridContinuation(root),
+                isPersonalizedHome = LOGGED_IN_TRACKING_PARAM.find(raw)?.groupValues?.get(1) == "1",
+            )
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

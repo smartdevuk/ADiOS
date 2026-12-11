@@ -109,9 +109,8 @@ internal val MINI_VIDEO_FLOATING_CORNER = 20.dp
  * dismiss shortcut, never the only way to stop a persistent player. A sideways
  * swipe moves to the next or previous video inside the bar - the bar stays put,
  * the video slides, and the one it would move to peeks in from the edge - the
- * same gesture the music pill answers to. Next is the playlist's next video, or
- * the related one autoplay would pick when there is no playlist; previous
- * exists only inside a playlist.
+ * same gesture the music pill answers to. Both previews follow the player's
+ * queue, session history and next-video choice.
  *
  * Nothing here polls. Position comes off [VideoPlayerViewModel.progress], which
  * the expanded player's scrubber already drives, replacing a one-second loop
@@ -144,20 +143,8 @@ fun MiniVideoPlayerContent(
     val progress by viewModel.progress.collectAsState()
     val isLive by viewModel.isLive.collectAsState()
     val isPortrait by viewModel.isPortraitVideo.collectAsState()
-    val queue by viewModel.queue.collectAsState()
-    val relatedVideos by viewModel.relatedVideos.collectAsState()
-
-    // What playNextOrRelated and playPreviousInQueue would each play, so the
-    // item that peeks in is the item a release lands on. A playlist at its end
-    // has no next, even with related videos loaded: that is the rule the
-    // ViewModel's own next follows.
-    val activeQueue = queue
-    val nextVideo = if (activeQueue != null) {
-        activeQueue.videos.getOrNull(activeQueue.index + 1)
-    } else {
-        relatedVideos.firstOrNull()
-    }
-    val previousVideo = activeQueue?.let { it.videos.getOrNull(it.index - 1) }
+    val nextVideo by viewModel.nextTransportVideo.collectAsState()
+    val previousVideo by viewModel.previousTransportVideo.collectAsState()
     BindMiniSkip(
         state = skipState,
         contentKey = currentVideo?.videoId,
@@ -166,7 +153,7 @@ fun MiniVideoPlayerContent(
         // Collapsed stays collapsed: the swipe changes what is in the bar, it
         // is not a request to watch.
         onNext = { viewModel.playNextOrRelated(expand = false) },
-        onPrevious = { viewModel.playPreviousInQueue(expand = false) },
+        onPrevious = { viewModel.playPreviousOrRestart(expand = false) },
     )
 
     val video = currentVideo ?: return
