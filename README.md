@@ -3,18 +3,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-1.4.1-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.4.1 for Android phones"></a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.5/ADiOS-1.5-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.5 for Android phones"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-1.4.1-arm64.apk">Phone APK 1.4.1</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.5/ADiOS-1.5-arm64.apk">Phone APK 1.5</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
 </p>
 
 **ADiOS is a YouTube player for Android phones.** Pinch to zoom in on small text, drag the timeline to find a chapter by name or tap Previous to play the last song again. You can watch without signing in.
 
 ## Install on your phone
 
-1. [Download ADiOS 1.4.1](https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-1.4.1-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
+1. [Download ADiOS 1.5](https://github.com/smartdevuk/ADiOS/releases/download/v1.5/ADiOS-1.5-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
 2. Open the APK. If Android asks, give your browser or file manager permission to install the app.
 3. Tap **Install** or **Update**. If you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0, install over it to keep your watch history, downloads and settings.
 
@@ -46,19 +46,19 @@ ADiOS uses unofficial YouTube interfaces. The order of recommendations and avail
 
 ## ADiOS TV for Fire TV Stick
 
-Want to watch on a bigger screen? [ADiOS TV 1.1.2](https://github.com/smartdevuk/ADiOS/releases/download/tv-v1.1.2/ADiOS-TV-1.1.2.apk) is an optional app for Android-based Fire TV Sticks. Use the Fire TV remote or [link your phone](#use-your-phone-as-a-tv-remote) to search and send videos to the TV.
+Want to watch on a bigger screen? [ADiOS TV 1.2](https://github.com/smartdevuk/ADiOS/releases/download/v1.5/ADiOS-TV-1.2.apk) is an optional app for Android-based Fire TV Sticks. Use the Fire TV remote or [link your phone](#watch-on-tv-from-your-phone) to control playback from the usual phone player.
 
-<a href="https://github.com/smartdevuk/ADiOS/releases/download/tv-v1.1.2/ADiOS-TV-1.1.2.apk"><img src="artwork/get-fire-tv.svg" width="295" alt="Download ADiOS TV 1.1.2 for Fire TV Stick"></a>
+<a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.5/ADiOS-TV-1.2.apk"><img src="artwork/get-fire-tv.svg" width="295" alt="Download ADiOS TV 1.2 for Fire TV Stick"></a>
 
 Check **Settings → My Fire TV → About** on the stick. The TV APK requires Fire OS 6 or later on 32-bit and 64-bit ARM. Sticks running Vega OS require a different app format.
 
-If the installer reports a package error, download the TV APK again using the link above. Check that the file is named `ADiOS-TV-1.1.2.apk` (5,447,136 bytes). The phone APK requires a newer version of Android.
+If the installer reports a package error, download the TV APK again using the link above. Check that the file is named `ADiOS-TV-1.2.apk`. The phone APK requires a newer version of Android.
 
 Open the TV APK on your stick with your usual sideloading app. You can also install it from a computer with Android platform tools. Enable ADB debugging on the stick, connect to its IP address, accept the on-screen prompt and run the install command in the directory containing the APK. [Amazon’s ADB instructions](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device)
 
 ```sh
 adb connect FIRE_TV_IP:5555
-adb install -r ADiOS-TV-1.1.2.apk
+adb install -r ADiOS-TV-1.2.apk
 ```
 
 Launch **ADiOS TV** from your apps. This edition works signed out. Channels you follow and your watch history are saved on the TV. Home uses local watch history to suggest videos after you start watching.
@@ -74,19 +74,25 @@ Launch **ADiOS TV** from your apps. This edition works signed out. Channels you 
 | Menu during playback | Change quality, speed or autoplay. |
 | Back | Dismiss the current panel or controls, then return to the selected video in the grid. From the grid, Back opens the menu. Back from the Home menu exits. |
 
-## Use your phone as a TV remote
+## Watch on TV from your phone
 
-Open **ADiOS** on your phone and **ADiOS TV** on the Fire TV Stick. Keep ADiOS TV open. Both devices need to be on the same trusted home network and able to reach each other over local IPv4.
+Install **ADiOS 1.5** on your phone and **ADiOS TV 1.2** on your Fire TV Stick. Keep ADiOS TV open. Both devices must be on the same trusted home network and able to reach each other over local IPv4. Guest Wi-Fi may isolate devices.
 
 1. On the TV, press Left from the first column and choose **Link phone**.
-2. On the phone, tap the **TV remote** icon at the top of Video Home. Choose the TV or type the TV address exactly as displayed if discovery is unavailable.
-3. Enter the six-digit code and tap **Link TV**. The code expires in two minutes. Choose **New code** on the TV to try again.
+2. Tap the TV icon at the top of Video Home on the phone. Choose the TV or type its address. Enter the six-digit code on the TV and tap **Link TV**. Codes expire after two minutes.
+3. If the devices are already paired, tap the TV icon and **Watch on TV**. No new code is needed.
+4. Browse on your phone as usual. Open a video, pause, resume, seek, change speed or skip to another video. The TV follows the phone. Audio moves to the TV once it is ready.
+5. Tap the TV icon and **Unlink from TV** to keep watching locally. The devices remember the pairing, so you can reconnect later.
 
-Use the phone’s direction pad, OK, Back, Menu and playback buttons to control the app. Type a search on the phone to see results on the TV. To start a video, long-press it in the phone feed and choose **Send to TV**. From the phone player, **Send to TV** also passes your current position for on-demand videos. The phone pauses once the TV accepts the request. The TV loads the video directly from YouTube.
+The phone supplies the selected video and audio to the TV over the paired, encrypted local connection. The TV does not need a second YouTube session for that video. The link shares neither the phone screen nor account cookies. Phone playback must be working first. A video that YouTube refuses on the phone cannot be relayed. Live broadcasts, manifest-only streams, the dedicated Shorts player and local files are outside linked playback.
 
-The link is saved between sessions. Each TV accepts one phone at a time. To switch phones, choose **Link phone → Unlink phone** on the TV, then pair again. **Forget TV** clears the saved link on the phone only. If the TV changes address, reopen the phone remote and try **Test connection**. Guest Wi-Fi and network isolation can block communication.
+Press Back on the TV during linked playback to disconnect. When disconnected, **Remote and pairing options** on the phone offers the direction pad, search and **Forget TV**. To pair a different phone, choose **Link phone → Unlink phone** on the TV. If the TV changes address, reopen the phone’s TV panel to rediscover it.
 
-Remote commands travel directly over TLS on the local network. The phone remembers the TV certificate after pairing. No relay server or YouTube account is needed for the remote. Your phone’s sign-in, viewing history and subscriptions stay separate from the TV.
+## App updates
+
+Install these builds manually once. The phone checks GitHub when you open Home, unless Local Only is enabled. The TV checks when you open the app. Each edition looks for its own latest stable APK, including when both are published together. On the phone you can also use **Settings → About → Check for updates**.
+
+Choose **Update** to download the APK. ADiOS checks the file size, GitHub checksum when available, package name, version and signing identity before handing it to the system installer. Android or Fire OS may ask you to allow installation from ADiOS. If installation is unavailable on your device, the direct APK links above still work.
 
 ## Build from source
 
