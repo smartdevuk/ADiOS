@@ -1,6 +1,6 @@
 # ADiOS
 
-ADiOS is a video-first YouTube client for Android. It opens on Video Home with a dark violet theme. Browse without an account, jump to a chapter by name, or pinch into a video to see something in detail. ADiOS also includes Koda’s music player, local subscriptions, playlists and downloads.
+ADiOS is a YouTube client for Android phones and Fire TV. Browse without an account, jump to a chapter by name or pick a video on your phone and send it to the TV. The phone app also includes Koda’s music player, local subscriptions, playlists and downloads.
 
 **[Download ADiOS 1.3 for Android (arm64 APK)](https://github.com/smartdevuk/ADiOS/releases/download/v1.3/ADiOS-1.3-arm64.apk)**
 
@@ -103,7 +103,7 @@ Release APKs appear in `app/build/outputs/apk/release/`. The arm64 variant is `a
 
 ## Credits and licence
 
-ADiOS is a modified version of **Koda 5.4** by **Ivorisnoob and contributors**, based on commit `5a6176ffc1c5c3f4965b6f7d5210d3e43b659630`. This fork adds the video-first defaults, Violet theme, account-navigation changes and video player controls described above. The fork’s 1.2 release was prepared on 28 November 2026. [Original Koda source at that commit](https://github.com/Ivorisnoob/Koda/tree/5a6176ffc1c5c3f4965b6f7d5210d3e43b659630)
+ADiOS is a modified version of **Koda 5.4** by **Ivorisnoob and contributors**, based on commit `5a6176ffc1c5c3f4965b6f7d5210d3e43b659630`. This fork adds the video-first defaults, TV interface, phone remote, account navigation and video controls. The mint and slate palette and winking clapperboard draw on [Telly Ho!](https://github.com/smartdevuk/TellyHo). [Original Koda source at that commit](https://github.com/Ivorisnoob/Koda/tree/5a6176ffc1c5c3f4965b6f7d5210d3e43b659630)
 
 ADiOS and Koda are distributed under the GNU General Public License v3.0. Dependency licences are also available in the app’s About screen. [Licence](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 

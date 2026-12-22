@@ -29,8 +29,8 @@
 
     <!-- Splash Screen Theme (Android 12+) -->
     <style name="Theme.App.Starting" parent="Platform.App.Starting">
-        <!-- PORT22 canvas colour -->
-        <item name="windowSplashScreenBackground">#0C0B13</item>
+        <!-- ADiOS launch background -->
+        <item name="windowSplashScreenBackground">#080C11</item>
         <!-- Use the animated vector drawable we created -->
         <item name="windowSplashScreenAnimatedIcon">@drawable/avd_splash</item>
         <!-- Set the animation duration (match the AVD duration) -->

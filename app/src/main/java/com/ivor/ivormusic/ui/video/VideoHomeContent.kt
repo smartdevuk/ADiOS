@@ -12,6 +12,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,6 +40,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -77,14 +79,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,6 +112,7 @@ import com.ivor.ivormusic.ui.components.MusicVideoToggle
 import com.ivor.ivormusic.ui.components.MusicVideoToggleState
 import com.ivor.ivormusic.ui.components.rememberMusicVideoToggleState
 import com.ivor.ivormusic.ui.home.HomeViewModel
+import com.ivor.ivormusic.ui.theme.LocalAdiosPalette
 
 /**
  * Video Home Screen Content for Video Mode.
@@ -651,6 +659,33 @@ private fun DownloadedVideo.asOfflineVideoItem() = VideoItem(
     viewCount = quality.orEmpty()
 )
 
+@Composable
+internal fun AdiosMascot() {
+    Image(
+        painter = painterResource(R.drawable.ic_launcher_foreground),
+        contentDescription = null,
+        modifier = Modifier.size(32.dp).scale(1.5f)
+    )
+}
+
+@Composable
+private fun AdiosWordmark() {
+    val name = stringResource(R.string.app_name)
+    val mint = MaterialTheme.colorScheme.primary
+    Text(
+        text = buildAnnotatedString {
+            append(name)
+            addStyle(SpanStyle(color = mint), 2, name.length)
+        },
+        color = MaterialTheme.colorScheme.onBackground,
+        style = MaterialTheme.typography.titleLarge,
+        letterSpacing = (-0.8).sp,
+        fontWeight = FontWeight.ExtraBold,
+        maxLines = 1,
+        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp)
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun VideoTopBarSection(
@@ -671,11 +706,10 @@ internal fun VideoTopBarSection(
      */
     showNotifications: Boolean = true
 ) {
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
-    // The bar's buttons wear the secondary container, not a grey surface
-    // tone: on the tinted page a grey button read as part of the background.
-    val iconColor = MaterialTheme.colorScheme.onSecondaryContainer
-    val containerColor = MaterialTheme.colorScheme.secondaryContainer
+    val branded = LocalAdiosPalette.current
+    val colors = MaterialTheme.colorScheme
+    val iconColor = if (branded) colors.onBackground else colors.onSecondaryContainer
+    val containerColor = if (branded) Color.Transparent else colors.secondaryContainer
     
     val userAvatar by viewModel.userAvatar.collectAsState()
     val downloadingIds by viewModel.downloadingIds.collectAsState()
@@ -690,13 +724,13 @@ internal fun VideoTopBarSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (compact) 8.dp else 20.dp, vertical = 16.dp),
+            .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = if (branded) 10.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Profile avatar. Incognito shows as a badge on the avatar itself
         // rather than a chip beside it, so the bar keeps its shape whether
         // history is paused or not.
-        Box {
+        val profile: @Composable () -> Unit = { Box {
             // The active profile's own picture, drawn the way music mode's bar
             // draws it: no circle clip and no disc behind it. A disc showed
             // round a Koda avatar's outline, and on the Black and White
@@ -752,18 +786,27 @@ internal fun VideoTopBarSection(
                     )
                 }
             }
-        }
+        } }
 
-        // Reserve the actual width of the buttons and suppress a clipped
-        // one-letter greeting when all five actions are visible.
+        if (!branded) profile()
         BoxWithConstraints(Modifier.weight(1f)) {
-            if (topBarOptions.showGreeting && maxWidth >= 100.dp) {
-                com.ivor.ivormusic.ui.components.HomeGreeting(Modifier.padding(horizontal = 12.dp))
+            val labelWidth = 60.dp * LocalDensity.current.fontScale
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (branded) {
+                    if (maxWidth >= labelWidth + 40.dp || maxWidth < labelWidth) {
+                        AdiosMascot()
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    if (maxWidth >= labelWidth) AdiosWordmark()
+                }
+                if (topBarOptions.showGreeting && maxWidth >= (if (branded) 300.dp else 100.dp)) {
+                    com.ivor.ivormusic.ui.components.HomeGreeting(Modifier.padding(horizontal = 12.dp))
+                }
             }
         }
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (branded) 2.dp else if (compact) 6.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (!com.ivor.ivormusic.BuildConfig.IS_TV) {
@@ -780,7 +823,10 @@ internal fun VideoTopBarSection(
                     ),
                     modifier = Modifier.size(44.dp)
                 ) {
-                    Icon(Icons.Rounded.Tv, stringResource(R.string.remote_title), Modifier.size(22.dp))
+                    Icon(
+                        Icons.Rounded.Tv, stringResource(R.string.remote_title), Modifier.size(22.dp),
+                        tint = if (branded) colors.primary else iconColor
+                    )
                 }
             }
             // Music/Video mode switch: one button the size of its neighbours
@@ -842,6 +888,7 @@ internal fun VideoTopBarSection(
                     )
                 }
             }
+            if (branded) profile()
         }
 
     }

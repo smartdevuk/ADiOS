@@ -119,12 +119,12 @@ internal fun ColorScheme.toAmoled(): ColorScheme = copy(
 internal val ColorScheme.onMediaScrim: Color
     get() = if (onSurface.luminance() >= inverseOnSurface.luminance()) onSurface else inverseOnSurface
 
-// Compact radii for PORT22 controls, cards and sheets.
+// Match the chip, tile and panel corners in Telly Ho.
 private val Port22Shapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(16.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
 
@@ -253,6 +253,7 @@ fun IvorMusicTheme(
         // which is invisible in dark theme.
         CompositionLocalProvider(
             LocalAppColorScheme provides colorScheme,
+            LocalAdiosPalette provides (colorPalette == PORT22_PALETTE_ID && artworkSeed == null),
             LocalAlbumTheming provides AlbumTheming(artworkWholeApp, paletteStyle, darkTheme && amoledDark),
             androidx.compose.material3.LocalContentColor provides colorScheme.onBackground,
         ) {
@@ -356,6 +357,8 @@ private fun lerpColorScheme(start: ColorScheme, stop: ColorScheme, fraction: Flo
         surfaceContainerLowest = mix(start.surfaceContainerLowest, stop.surfaceContainerLowest),
     )
 }
+
+internal val LocalAdiosPalette = staticCompositionLocalOf { false }
 
 /**
  * The palette the app chose, regardless of what the nearest `MaterialTheme` says.

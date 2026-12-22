@@ -61,8 +61,11 @@ internal fun TvRail(page: TvPage, menu: TvPage?, onOpen: (TvPage) -> Unit) {
                 painterResource(R.drawable.ic_launcher_foreground), "ADiOS TV",
                 Modifier.size(46.dp).graphicsLayer { scaleX = 1.75f; scaleY = 1.75f },
             )
-            if (expanded) Text("ADiOS", Modifier.padding(start = 9.dp), color = colors.onSurface,
-                fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            if (expanded) {
+                Text("AD", Modifier.padding(start = 9.dp), color = colors.onSurface,
+                    fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                Text("iOS", color = colors.primary, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            }
         }
         Spacer(Modifier.weight(.86f))
         TvPage.entries.forEach { item ->
@@ -77,7 +80,7 @@ internal fun TvRail(page: TvPage, menu: TvPage?, onOpen: (TvPage) -> Unit) {
                 Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(16.dp))
                     .background(when {
                         active -> colors.primary
-                        selected -> colors.primary.copy(alpha = .14f)
+                        selected -> colors.primaryContainer
                         else -> Color.Transparent
                     })
                     .remoteTarget(active) { onOpen(item) },

@@ -27,15 +27,23 @@ import com.ivor.ivormusic.remote.TvLink
 import com.ivor.ivormusic.ui.video.VideoPlayerViewModel
 
 private val tvColors = darkColorScheme(
-    primary = Color(0xFFB493FF),
-    onPrimary = Color(0xFF21123D),
-    secondary = Color(0xFF8EE0CA),
-    background = Color(0xFF0D0C13),
-    onBackground = Color(0xFFFAF9FF),
-    surface = Color(0xFF1A1823),
-    onSurface = Color(0xFFFAF9FF),
-    surfaceVariant = Color(0xFF2C2939),
-    onSurfaceVariant = Color(0xFFBDB8CF),
+    primary = Color(0xFF45E9CD),
+    onPrimary = Color(0xFF052620),
+    primaryContainer = Color(0xFF103632),
+    onPrimaryContainer = Color(0xFF45E9CD),
+    secondary = Color(0xFF45E9CD),
+    tertiary = Color(0xFFFFBF69),
+    background = Color(0xFF080C11),
+    onBackground = Color(0xFFF4F7FB),
+    surface = Color(0xFF10171F),
+    onSurface = Color(0xFFF4F7FB),
+    surfaceVariant = Color(0xFF1A252F),
+    surfaceContainer = Color(0xFF10171F),
+    surfaceContainerHigh = Color(0xFF1A252F),
+    surfaceTint = Color.Transparent,
+    onSurfaceVariant = Color(0xFFAAB8C9),
+    outline = Color(0xFF506778),
+    outlineVariant = Color(0xFF293541),
 )
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

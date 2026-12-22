@@ -81,6 +81,7 @@ import com.ivor.ivormusic.remote.PhoneLink
 import com.ivor.ivormusic.remote.PhoneLinkState
 import com.ivor.ivormusic.remote.youtubeId
 import com.ivor.ivormusic.ui.components.AdaptiveModalSheet
+import com.ivor.ivormusic.ui.theme.LocalAdiosPalette
 import com.ivor.ivormusic.util.rememberKodaHaptics
 
 internal fun VideoItem.canSendToTv(): Boolean = !BuildConfig.IS_TV && videoId.matches(youtubeId)
@@ -116,7 +117,8 @@ internal fun PhoneRemoteSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Tv, null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
+                if (LocalAdiosPalette.current) AdiosMascot()
+                else Icon(Icons.Rounded.Tv, null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -184,7 +186,11 @@ private fun SendVideo(video: VideoItem, linked: Boolean, busy: Boolean, onClick:
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(Icons.Rounded.PlayArrow, null)
+            Icon(
+                Icons.Rounded.PlayArrow, null,
+                tint = if (LocalAdiosPalette.current) MaterialTheme.colorScheme.tertiary
+                    else MaterialTheme.colorScheme.onPrimaryContainer
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(if (linked) R.string.remote_send else R.string.remote_pending),

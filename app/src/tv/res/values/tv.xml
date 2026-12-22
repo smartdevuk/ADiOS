@@ -2,8 +2,8 @@
 <resources>
     <string name="tv_app_name" translatable="false">ADiOS TV</string>
     <style name="Theme.AdiosTv" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0D0C13</item>
+        <item name="android:windowBackground">#080C11</item>
         <item name="android:windowFullscreen">true</item>
-        <item name="android:colorAccent">#B493FF</item>
+        <item name="android:colorAccent">#45E9CD</item>
     </style>
 </resources>
