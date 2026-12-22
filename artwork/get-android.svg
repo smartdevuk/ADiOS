@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="164" viewBox="0 0 830 164" role="img" aria-labelledby="title">
+  <title id="title">Download for Android · 64-bit ARM APK</title>
+  <rect x="2" y="2" width="826" height="160" rx="31" fill="#112735" stroke="#355964" stroke-width="4"/>
+  <g fill="none" stroke="#40e9cb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="64" y="29" width="62" height="106" rx="11"/>
+    <path d="M88 44h14M87 120h16M748 56v46m-19-19 19 19 19-19m-45 33h52"/>
+  </g>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="171" y="77" font-size="45" font-weight="700" fill="#f4faff">Download for Android</text>
+    <text x="171" y="122" font-size="29" font-weight="500" fill="#b8d2dc">Android 8+  ·  64-bit ARM</text>
+  </g>
+</svg>

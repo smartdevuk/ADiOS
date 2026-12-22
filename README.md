@@ -1,10 +1,18 @@
-# ADiOS
+<p align="center">
+  <img src="artwork/adios.png" width="100%" alt="ADiOS for Android and Fire TV. Your phone is the remote.">
+</p>
+
+<p align="center">
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-1.4-arm64.apk"><img src="artwork/get-android.svg" width="45%" alt="Download ADiOS 1.4 for Android phones"></a>
+  &nbsp;
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-TV-1.1.apk"><img src="artwork/get-fire-tv.svg" width="45%" alt="Download ADiOS TV 1.1 for Fire TV Stick"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-1.4-arm64.apk">ADiOS 1.4 APK</a> &nbsp; · &nbsp; <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-TV-1.1.apk">ADiOS TV 1.1 APK</a> &nbsp; · &nbsp; <a href="#use-your-phone-as-a-tv-remote">Link your phone</a> &nbsp; · &nbsp; <a href="https://github.com/smartdevuk/ADiOS/releases">All releases</a>
+</p>
 
 ADiOS is a YouTube client for Android phones and Fire TV. Browse without an account, jump to a chapter by name or pick a video on your phone and send it to the TV. The phone app also includes Koda’s music player, local subscriptions, playlists and downloads.
-
-**[Download ADiOS 1.3 for Android (arm64 APK)](https://github.com/smartdevuk/ADiOS/releases/download/v1.3/ADiOS-1.3-arm64.apk)**
-
-[Fire TV](#adios-tv-for-fire-tv-stick) · [Link your phone](#use-your-phone-as-a-tv-remote) · [All releases](https://github.com/smartdevuk/ADiOS/releases) · [Build from source](#build-from-source)
 
 ## ADiOS TV for Fire TV Stick
 
