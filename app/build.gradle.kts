@@ -19,20 +19,34 @@ val localProps = Properties().apply {
 fun signingCredential(envName: String, propName: String): String? =
     System.getenv(envName) ?: localProps.getProperty(propName)
 
+// The TV launcher and permission set are independent of the phone app.
+val adiosTv = providers.gradleProperty("adiosTv").map(String::toBoolean).orElse(false).get()
+if (adiosTv) layout.buildDirectory.set(layout.projectDirectory.dir("build/tv"))
+
 android {
     namespace = "com.ivor.ivormusic"
     compileSdk = 37
 
+    if (adiosTv) {
+        sourceSets.named("main") {
+            manifest.srcFile("src/tv/AndroidManifest.xml")
+            kotlin.srcDir("src/tv/java")
+            res.srcDir("src/tv/res")
+        }
+        sourceSets.named("test") { kotlin.srcDir("src/tvTest/java") }
+    }
+
     defaultConfig {
-        applicationId = "uk.smartdev.port22.video"
+        applicationId = if (adiosTv) "uk.smartdev.adios.tv" else "uk.smartdev.port22.video"
         // Android 8.0. Anything below 33 only works because core library
         // desugaring is enabled below - NewPipe Extractor calls Java 10/11
         // methods (URLEncoder.encode(String, Charset) and friends) that the
         // platform did not gain until API 33.
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = if (adiosTv) 1 else 4
+        versionName = if (adiosTv) "1.0" else "1.3"
+        buildConfigField("boolean", "IS_TV", adiosTv.toString())
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -75,7 +89,7 @@ android {
 
     splits {
         abi {
-            isEnable = true
+            isEnable = !adiosTv
             reset()
             include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = true

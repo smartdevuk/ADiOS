@@ -4,15 +4,39 @@ ADiOS is a video-first YouTube client for Android. It opens on Video Home with a
 
 **[Download ADiOS 1.3 for Android (arm64 APK)](https://github.com/smartdevuk/ADiOS/releases/download/v1.3/ADiOS-1.3-arm64.apk)**
 
-[All releases](https://github.com/smartdevuk/ADiOS/releases) · [Build from source](#build-from-source)
+[Fire TV](#adios-tv-for-fire-tv-stick) · [All releases](https://github.com/smartdevuk/ADiOS/releases) · [Build from source](#build-from-source)
 
-## Install or update
+## ADiOS TV for Fire TV Stick
+
+ADiOS TV is a separate landscape app for Android-based Fire TV Sticks running Fire OS 7 or later. Its APK includes both 32-bit and 64-bit ARM support. Check the OS under **Settings → My Fire TV → About**. Sticks running Vega OS require a different app format.
+
+Open the TV APK on your stick with your usual sideloading app. You can also install it from a computer with Android platform tools. Enable ADB debugging on the stick, connect to its IP address, accept the on-screen prompt and run the install command in the directory containing the APK. [Amazon’s ADB instructions](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device)
+
+```sh
+adb connect FIRE_TV_IP:5555
+adb install -r ADiOS-TV-1.0.apk
+```
+
+Launch **ADiOS TV** from your apps. This edition works signed out. Channels you follow and your watch history are saved on the TV. Home uses local watch history to suggest videos after you start watching.
+
+| Remote | Action |
+| --- | --- |
+| Direction ring | Move one video at a time. Left from the first column opens the menu. Right opens the highlighted section and restores your place. |
+| Select on Search | Open the TV keyboard. To return to existing results without typing, press Right on Search instead. |
+| Select | Play the highlighted video. On the picture, press Select to pause or resume. |
+| Menu on a video card | Play the video or follow its channel. Find new uploads in **Following**. |
+| Left or Right on the picture | Seek 10 seconds. Hold to move faster and release to play from the highlighted time. |
+| Down during playback | Open the control row. Move left or right to Previous, Next, captions, chapters or settings. Press Up to return to the timeline. |
+| Menu during playback | Change quality, speed or autoplay. |
+| Back | Dismiss the current panel or controls, then return to the selected video in the grid. From the grid, Back opens the menu. Back from the Home menu exits. |
+
+## Install or update the phone app
 
 1. Download the arm64 APK on your phone. It runs on 64-bit ARM phones with Android 8.0 or newer, including the Poco X8 Pro.
 2. Open the downloaded APK. If Android asks for permission, allow the browser or file manager you opened it with to install this app.
 3. Choose **Install** on a new device or **Update** if you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0. Install directly over that version to keep your watch history, downloads and settings.
 
-The official ADiOS releases use the original fork’s signing key and Android application ID, `uk.smartdev.port22.video`. You can have ADiOS, YouTube and upstream Koda installed side by side.
+The ADiOS phone releases use the original fork’s signing key and Android application ID, `uk.smartdev.port22.video`. You can have ADiOS, YouTube and upstream Koda installed side by side.
 
 ## Watch and browse
 
@@ -49,6 +73,8 @@ cd ADiOS
 ```
 
 Debug APKs appear in `app/build/outputs/apk/debug/`. A debug installation has its own application ID and can run alongside the release. On Windows use `gradlew.bat`.
+
+For the TV edition, add `-PadiosTv=true` to the same Gradle commands. It uses the launcher and manifest in `app/src/tv`, the shared repositories and player, and the package `uk.smartdev.adios.tv`. Run `./gradlew -PadiosTv=true :app:testDebugUnitTest` for the shared and TV tests. The signed TV build uses `./gradlew -PadiosTv=true :app:assembleRelease` with the credentials below and produces `app/build/tv/outputs/apk/release/app-release.apk`.
 
 To build a release with your own signing key, supply these environment variables to Gradle and run `./gradlew :app:assembleRelease`.
 

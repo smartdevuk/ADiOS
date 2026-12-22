@@ -276,7 +276,11 @@ class VideoPlaybackService : MediaSessionService() {
         val sessionIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            if (com.ivor.ivormusic.BuildConfig.IS_TV) {
+                Intent().setClassName(this, "com.ivor.ivormusic.tv.TvActivity")
+            } else {
+                Intent(this, MainActivity::class.java)
+            },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
