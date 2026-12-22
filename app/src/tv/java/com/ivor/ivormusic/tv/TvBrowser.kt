@@ -19,7 +19,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.ivor.ivormusic.data.VideoItem
+import com.ivor.ivormusic.remote.TvLink
 import kotlinx.coroutines.launch
 
 private const val Columns = 3
@@ -34,6 +36,9 @@ private class PagePosition {
 internal fun TvBrowser(
     browse: TvBrowseViewModel,
     visible: Boolean,
+    link: TvLink,
+    phoneSearch: String?,
+    onSearchHandled: () -> Unit,
     onPlay: (VideoItem) -> Unit,
     onExit: () -> Unit,
 ) {
@@ -51,13 +56,14 @@ internal fun TvBrowser(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val position = positions.getValue(page)
-    val feed by key(page) {
+    val feed = key(page) {
         when (page) {
-            TvPage.HOME -> browse.home
-            TvPage.SEARCH -> browse.search
-            TvPage.FOLLOWING -> browse.subscriptions
-            TvPage.HISTORY -> browse.history
-        }.collectAsState()
+            TvPage.HOME -> browse.home.collectAsState().value
+            TvPage.SEARCH -> browse.search.collectAsState().value
+            TvPage.FOLLOWING -> browse.subscriptions.collectAsState().value
+            TvPage.HISTORY -> browse.history.collectAsState().value
+            TvPage.LINK -> TvFeed()
+        }
     }
     val followed by browse.followedIds.collectAsState()
     val history by browse.history.collectAsState()
@@ -66,8 +72,10 @@ internal fun TvBrowser(
     var options by remember { mutableStateOf<VideoItem?>(null) }
     val focus = remember { FocusRequester() }
     val videos = feed.videos
+    val phone = if (page == TvPage.LINK) link.state.collectAsState().value else null
+    val count = if (phone != null) 2 else videos.size
     val anchor = remember(videos, position.anchorId) { videos.indexOfFirst { it.videoId == position.anchorId } }
-    val cursor = position.cursor.resolveIndex(anchor, videos.size, Columns)
+    val cursor = position.cursor.resolveIndex(anchor, count, Columns)
     val selected = videos.getOrNull(cursor.index)
     val hasAction = page != TvPage.HISTORY && videos.isNotEmpty()
 
@@ -84,6 +92,23 @@ internal fun TvBrowser(
         menu = null
         page = destination
         if (destination == TvPage.SEARCH && (newSearch || browse.search.value.query.isBlank())) searchOpen = true
+    }
+
+    fun search(query: String) {
+        options = null
+        searchOpen = false
+        positions[TvPage.SEARCH] = PagePosition()
+        browse.search(query)
+        menu = null
+        page = TvPage.SEARCH
+    }
+
+    fun phoneAction(index: Int) {
+        when {
+            index == 0 -> open(TvPage.HOME)
+            phone?.linked == true -> link.forget()
+            else -> link.showPairing()
+        }
     }
 
     fun more() {
@@ -104,6 +129,7 @@ internal fun TvBrowser(
             TvPage.FOLLOWING -> if (followed.isEmpty()) open(TvPage.SEARCH, newSearch = true) else browse.refreshSubscriptions()
             TvPage.SEARCH -> if (feed.error != null && videos.isEmpty()) browse.search(feed.query) else searchOpen = true
             TvPage.HISTORY -> open(TvPage.HOME)
+            TvPage.LINK -> phoneAction(cursor.index)
         }
     }
 
@@ -117,7 +143,7 @@ internal fun TvBrowser(
                 TvDirection.LEFT -> Unit
             }
         } else {
-            val next = cursor.move(direction, videos.size, Columns, hasAction)
+            val next = cursor.move(direction, count, Columns, hasAction)
             if (next == cursor && direction == TvDirection.DOWN && feed.hasMore &&
                 feed.error != null && !feed.loading) more()
             pointTo(next)
@@ -165,10 +191,23 @@ internal fun TvBrowser(
             else -> onExit()
         }
     }
+    if (phone != null && menu == null && !searchOpen) {
+        // Only accept a code while it is visible on this TV, including after Home/resume.
+        LifecycleStartEffect(link) {
+            link.showPairing()
+            onStopOrDispose { link.hidePairing() }
+        }
+    }
+    LaunchedEffect(phoneSearch) {
+        if (phoneSearch != null) {
+            search(phoneSearch)
+            onSearchHandled()
+        }
+    }
     LaunchedEffect(searchOpen, options) {
         if (!searchOpen && options == null) focus.requestFocus()
     }
-    LaunchedEffect(page, videos) {
+    LaunchedEffect(page, videos, phone?.linked) {
         if (videos.isNotEmpty()) {
             pointTo(cursor)
         } else if (!feed.loading) {
@@ -187,7 +226,9 @@ internal fun TvBrowser(
                 showOptions = selected != null && menu == null && cursor.area == TvArea.CONTENT,
                 onAction = ::headerAction,
             )
-            if (videos.isEmpty()) {
+            if (phone != null) {
+                TvLinkScreen(phone, if (menu == null) cursor.index else -1, ::phoneAction)
+            } else if (videos.isEmpty()) {
                 TvEmptyState(page, feed, followed.isNotEmpty(), menu == null, ::headerAction)
             } else {
                 key(page) {
@@ -209,13 +250,7 @@ internal fun TvBrowser(
     if (searchOpen) TvSearchDialog(
         initial = browse.search.value.query,
         onClose = { searchOpen = false },
-        onSubmit = { query ->
-            searchOpen = false
-            positions[TvPage.SEARCH] = PagePosition()
-            browse.search(query)
-            page = TvPage.SEARCH
-            menu = null
-        },
+        onSubmit = ::search,
     )
     options?.let { video ->
         TvVideoOptions(

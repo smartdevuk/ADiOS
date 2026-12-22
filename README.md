@@ -4,7 +4,7 @@ ADiOS is a video-first YouTube client for Android. It opens on Video Home with a
 
 **[Download ADiOS 1.3 for Android (arm64 APK)](https://github.com/smartdevuk/ADiOS/releases/download/v1.3/ADiOS-1.3-arm64.apk)**
 
-[Fire TV](#adios-tv-for-fire-tv-stick) · [All releases](https://github.com/smartdevuk/ADiOS/releases) · [Build from source](#build-from-source)
+[Fire TV](#adios-tv-for-fire-tv-stick) · [Link your phone](#use-your-phone-as-a-tv-remote) · [All releases](https://github.com/smartdevuk/ADiOS/releases) · [Build from source](#build-from-source)
 
 ## ADiOS TV for Fire TV Stick
 
@@ -14,7 +14,7 @@ Open the TV APK on your stick with your usual sideloading app. You can also inst
 
 ```sh
 adb connect FIRE_TV_IP:5555
-adb install -r ADiOS-TV-1.0.apk
+adb install -r ADiOS-TV-1.1.apk
 ```
 
 Launch **ADiOS TV** from your apps. This edition works signed out. Channels you follow and your watch history are saved on the TV. Home uses local watch history to suggest videos after you start watching.
@@ -30,6 +30,20 @@ Launch **ADiOS TV** from your apps. This edition works signed out. Channels you 
 | Menu during playback | Change quality, speed or autoplay. |
 | Back | Dismiss the current panel or controls, then return to the selected video in the grid. From the grid, Back opens the menu. Back from the Home menu exits. |
 
+## Use your phone as a TV remote
+
+Install **ADiOS 1.4** on the phone and **ADiOS TV 1.1** on the Fire TV Stick. Keep ADiOS TV open. Both devices need to be on the same trusted home network and able to reach each other over local IPv4.
+
+1. On the TV, press Left from the first column and choose **Link phone**.
+2. On the phone, tap the **TV remote** icon at the top of Video Home. Choose the TV or type the TV address exactly as displayed if discovery is unavailable.
+3. Enter the six-digit code and tap **Link TV**. The code expires in two minutes. Choose **New code** on the TV to try again.
+
+Use the phone’s direction pad, OK, Back, Menu and playback buttons to control the app. Type a search on the phone to see results on the TV. To start a video, long-press it in the phone feed and choose **Send to TV**. From the phone player, **Send to TV** also passes your current position for on-demand videos. The phone pauses once the TV accepts the request. The TV loads the video directly from YouTube.
+
+The link is saved between sessions. Each TV accepts one phone at a time. To switch phones, choose **Link phone → Unlink phone** on the TV, then pair again. **Forget TV** clears the saved link on the phone only. If the TV changes address, reopen the phone remote and try **Test connection**. Guest Wi-Fi and network isolation can block communication.
+
+Remote commands travel directly over TLS on the local network. The phone remembers the TV certificate after pairing. No relay server or YouTube account is needed for the remote. Your phone’s sign-in, viewing history and subscriptions stay separate from the TV.
+
 ## Install or update the phone app
 
 1. Download the arm64 APK on your phone. It runs on 64-bit ARM phones with Android 8.0 or newer, including the Poco X8 Pro.
@@ -38,7 +52,7 @@ Launch **ADiOS TV** from your apps. This edition works signed out. Channels you 
 
 The ADiOS phone releases use the original fork’s signing key and Android application ID, `uk.smartdev.port22.video`. You can have ADiOS, YouTube and upstream Koda installed side by side.
 
-## Watch and browse
+## Watch and browse on the phone
 
 | To | In the video player |
 | --- | --- |
@@ -54,7 +68,7 @@ Next and autoplay follow your queue first. For a standalone video, ADiOS looks f
 
 If you previously customised the centre buttons, open **Settings → Customization → Video player → Centre buttons**. Choose **Prev / next** or **Both** to show the video navigation controls. Double-tapping either side of the video still seeks within it.
 
-## Sign in to YouTube
+## Sign in to YouTube on the phone
 
 The profile avatar opens sign-in. Complete Google’s prompt, then return to the sign-in window so YouTube can finish establishing the session. If an unsupported-page message appears after approval, tap **Return to YouTube**. Signing in gives you access to your account’s subscriptions and personal feed. With watch history enabled in both the app and your YouTube account, plays can contribute to future recommendations.
 

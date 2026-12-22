@@ -126,6 +126,7 @@ import androidx.compose.material.icons.rounded.Replay30
 import androidx.compose.material.icons.rounded.Replay5
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.ThumbDown
@@ -3229,6 +3230,7 @@ fun VideoInfoSection(
     onCommentsClick: () -> Unit = {},
     onSaveClick: () -> Unit = {},
     onDownloadClick: () -> Unit = {},
+    onSendToTv: () -> Unit,
     onChannelClick: () -> Unit = {},
     /**
      * Listen-as-music entry in the action dock, beside Save. Gated by the
@@ -3346,7 +3348,7 @@ fun VideoInfoSection(
 
             // The action dock: one surfaceContainerHigh container under the title,
             // sticky so the actions survive the first swipe instead of scrolling
-            // away. Order is Like, Save, Listen as music, Share, Download. Its
+            // away. Order is Like, TV, Save, Listen as music, Share, Download. Its
             // row still scrolls internally so the buttons never squash on narrow
             // screens.
             if (!isOffline) stickyHeader(key = "action_dock") {
@@ -3364,6 +3366,7 @@ fun VideoInfoSection(
                         dislikeCount = dislikeCount,
                         onSaveClick = onSaveClick,
                         onDownloadClick = onDownloadClick,
+                        onSendToTv = onSendToTv,
                         showListenAsMusic = showListenAsMusic,
                         onListenAsMusic = onListenAsMusic
                     )
@@ -4215,7 +4218,7 @@ private fun ExpressiveLikeDislikeGroup(
 }
 
 /**
- * The watch page's single action bar, in the user's order: Like, Save,
+ * The watch page's single action bar, in the user's order: Like, TV, Save,
  * Listen as music, Share, Download. One surfaceContainerHigh container under
  * the title, one hero for the whole info column - everything else on the page
  * is content. Subscribe stays where it was, in the channel row below.
@@ -4229,6 +4232,7 @@ private fun ActionDock(
     dislikeCount: String?,
     onSaveClick: () -> Unit,
     onDownloadClick: () -> Unit,
+    onSendToTv: () -> Unit,
     /**
      * Show the Listen-as-music entry beside Save. False where the migration
      * has no audio path (live, device and external items) - the row is
@@ -4256,6 +4260,14 @@ private fun ActionDock(
                 onDislikeClick = onDislikeClick,
                 dislikeCount = dislikeCount
             )
+            if (video.canSendToTv()) {
+                DockActionButton(
+                    icon = Icons.Rounded.Tv,
+                    label = stringResource(R.string.remote_send),
+                    contentDescription = null,
+                    onClick = onSendToTv
+                )
+            }
             DockSaveButton(onClick = onSaveClick)
             if (showListenAsMusic) {
                 DockListenAsMusicButton(onClick = onListenAsMusic)

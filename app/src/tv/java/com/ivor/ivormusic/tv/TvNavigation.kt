@@ -1,7 +1,7 @@
 package com.ivor.ivormusic.tv
 
 internal enum class TvPage(val label: String) {
-    HOME("Home"), SEARCH("Search"), FOLLOWING("Following"), HISTORY("History")
+    HOME("Home"), SEARCH("Search"), FOLLOWING("Following"), HISTORY("History"), LINK("Link phone")
 }
 
 internal enum class TvDirection { UP, DOWN, LEFT, RIGHT }

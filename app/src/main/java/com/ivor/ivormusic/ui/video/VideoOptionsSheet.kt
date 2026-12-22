@@ -55,6 +55,7 @@ import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.WatchLater
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -212,8 +213,14 @@ fun VideoOptionsSheet(
      * item carried no channel id, and where the channel is the page the sheet
      * was opened from.
      */
-    onOpenChannel: (() -> Unit)? = null
+    onOpenChannel: (() -> Unit)? = null,
+    onSendToTv: (() -> Unit)? = null
 ) {
+    var showRemote by remember(video.videoId) { mutableStateOf(false) }
+    if (showRemote) {
+        PhoneRemoteSheet(video = video, onDismiss = onDismiss)
+        return
+    }
     // Open fully expanded: in the half-expanded state the picker's list and the
     // sheet's drag-to-expand fight over scroll gestures, which reads as janky
     // scrolling.
@@ -356,6 +363,7 @@ fun VideoOptionsSheet(
                     onWatchLater = { save(WATCH_LATER_ID, terminal = true) },
                     onOpenPlaylists = { pane = OptionsPane.PLAYLISTS },
                     onDownload = onDownload,
+                    onSendToTv = onSendToTv ?: { showRemote = true },
                     // Both dismissals close the sheet on the spot rather than
                     // showing a check: the undo snackbar at the root of the app
                     // is the confirmation, and it is behind this sheet.
@@ -434,6 +442,7 @@ private fun ActionsPane(
     onWatchLater: () -> Unit,
     onOpenPlaylists: () -> Unit,
     onDownload: () -> Unit,
+    onSendToTv: () -> Unit,
     onNotInterested: (() -> Unit)?,
     onBlockChannel: (() -> Unit)?,
     onToggleWatched: (() -> Unit)? = null,
@@ -485,6 +494,16 @@ private fun ActionsPane(
                     title = stringResource(R.string.song_options_add_to_queue),
                     state = addToQueueState,
                     onClick = { onEnqueue(false) }
+                )
+                OptionRowDivider()
+            }
+
+            if (video.canSendToTv()) {
+                OptionRow(
+                    icon = Icons.Rounded.Tv,
+                    title = stringResource(R.string.remote_send),
+                    trailing = OptionRowTrailing.CHEVRON,
+                    onClick = onSendToTv
                 )
                 OptionRowDivider()
             }

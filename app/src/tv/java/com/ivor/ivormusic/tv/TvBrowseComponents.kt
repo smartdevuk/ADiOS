@@ -33,7 +33,7 @@ import com.ivor.ivormusic.data.VideoItem
 
 // One stable key target owns the grid, even when a lazy row is recycled.
 // Each visible choice also exposes its own name, action and selection to accessibility.
-private fun Modifier.remoteTarget(active: Boolean, onClick: () -> Unit) =
+internal fun Modifier.remoteTarget(active: Boolean, onClick: () -> Unit) =
     semantics(mergeDescendants = true) { focused = active }
         .focusProperties { canFocus = false }
         .clickable(role = Role.Button, onClick = onClick)
@@ -44,6 +44,7 @@ private val TvPage.icon: ImageVector
         TvPage.SEARCH -> Icons.Rounded.Search
         TvPage.FOLLOWING -> Icons.Rounded.Subscriptions
         TvPage.HISTORY -> Icons.Rounded.History
+        TvPage.LINK -> Icons.Rounded.PhoneAndroid
     }
 
 @Composable
@@ -191,6 +192,7 @@ internal fun TvEmptyState(
             TvPage.SEARCH -> if (feed.query.isBlank()) "Find a video or channel" else "No videos found"
             TvPage.FOLLOWING -> if (hasFollows) "No recent uploads" else "Press Menu on a video to follow its channel"
             TvPage.HISTORY -> "Videos you watch on this TV will appear here"
+            TvPage.LINK -> return@Box
         }
         val action = when {
             feed.error != null -> "Try again"

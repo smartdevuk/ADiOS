@@ -1,6 +1,7 @@
 package com.ivor.ivormusic.tv
 
 import android.view.KeyEvent
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -23,11 +25,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.ivor.ivormusic.data.VideoItem
 
 @Composable
 private fun TvDialog(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    val activity = LocalActivity.current as? TvActivity
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        DisposableEffect(activity, window) {
+            activity?.dialogWindow = window
+            onDispose {
+                if (activity?.dialogWindow === window) activity?.dialogWindow = null
+            }
+        }
         Surface(shape = RoundedCornerShape(20.dp), modifier = Modifier.widthIn(max = 470.dp).fillMaxWidth()) {
             Column(Modifier.padding(26.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
         }
@@ -93,6 +104,8 @@ internal fun TvSearchDialog(initial: String, onClose: () -> Unit, onSubmit: (Str
         }
         LaunchedEffect(Unit) {
             entry.requestFocus()
+            // Give Android TV's input connection a frame to attach to this dialog.
+            withFrameNanos { }
             keyboard?.show()
         }
     }

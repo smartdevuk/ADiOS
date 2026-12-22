@@ -662,6 +662,7 @@ fun VideoPlayerContent(
     // the channel row)
     var saveTargetVideo by remember { mutableStateOf<VideoItem?>(null) }
     var downloadTargetVideo by remember { mutableStateOf<VideoItem?>(null) }
+    var tvTargetVideo by remember { mutableStateOf<VideoItem?>(null) }
 
     // Gate authenticated actions behind login
     fun requireLogin(action: () -> Unit) {
@@ -1144,6 +1145,7 @@ fun VideoPlayerContent(
                         saveTargetVideo = currentVideo
                     },
                     onDownloadClick = { downloadTargetVideo = currentVideo },
+                    onSendToTv = { tvTargetVideo = currentVideo },
                     onChannelClick = {
                         val channelId = engagement?.channelId ?: currentVideo.channelId
                         if (channelId != null) onOpenChannel(channelId)
@@ -1425,6 +1427,14 @@ fun VideoPlayerContent(
         showLiveChat = false
     }
 
+    tvTargetVideo?.let { target ->
+        PhoneRemoteSheet(
+            video = target,
+            player = viewModel,
+            onDismiss = { tvTargetVideo = null }
+        )
+    }
+
     // Long-press options sheet, and the "save" action in the info area
     saveTargetVideo?.let { target ->
         val localVideoPlaylists by viewModel.localVideoPlaylists.collectAsState()
@@ -1447,6 +1457,10 @@ fun VideoPlayerContent(
                 downloadTargetVideo = target
             },
             onDismiss = { saveTargetVideo = null },
+            onSendToTv = {
+                saveTargetVideo = null
+                tvTargetVideo = target
+            },
             // Only offered for Up Next rows. Long-pressing the video that is
             // currently playing and telling the app to hide it would leave the
             // user watching something they just dismissed.

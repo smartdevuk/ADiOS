@@ -16,8 +16,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +50,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.NotInterested
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -67,6 +71,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -679,18 +684,19 @@ internal fun VideoTopBarSection(
     val topBarOptions = com.ivor.ivormusic.ui.components.rememberHomeTopBarOptions()
     val showDownloads = topBarOptions.alwaysShowDownloads || downloadingIds.isNotEmpty()
 
-    // A Box, not a spaced Row: the mode switch sits in the true centre of
-    // the bar whatever is either side of it, so it does not shift when the
-    // buttons on the right change between music and video.
-    Box(
+    var showRemote by rememberSaveable { mutableStateOf(false) }
+    if (showRemote) PhoneRemoteSheet(onDismiss = { showRemote = false })
+    val compact = com.ivor.ivormusic.ui.theme.currentWindowLayout().width < 368.dp
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = if (compact) 8.dp else 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         // Profile avatar. Incognito shows as a badge on the avatar itself
         // rather than a chip beside it, so the bar keeps its shape whether
         // history is paused or not.
-        Box(modifier = Modifier.align(Alignment.CenterStart)) {
+        Box {
             // The active profile's own picture, drawn the way music mode's bar
             // draws it: no circle clip and no disc behind it. A disc showed
             // round a Koda avatar's outline, and on the Black and White
@@ -748,12 +754,35 @@ internal fun VideoTopBarSection(
             }
         }
 
-        // Right side icons.
+        // Reserve the actual width of the buttons and suppress a clipped
+        // one-letter greeting when all five actions are visible.
+        BoxWithConstraints(Modifier.weight(1f)) {
+            if (topBarOptions.showGreeting && maxWidth >= 100.dp) {
+                com.ivor.ivormusic.ui.components.HomeGreeting(Modifier.padding(horizontal = 12.dp))
+            }
+        }
         Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (!com.ivor.ivormusic.BuildConfig.IS_TV) {
+                val preview = LocalInlinePreview.current
+                IconButton(
+                    onClick = {
+                        preview?.release()
+                        showRemote = true
+                    },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = containerColor,
+                        contentColor = iconColor
+                    ),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(Icons.Rounded.Tv, stringResource(R.string.remote_title), Modifier.size(22.dp))
+                }
+            }
             // Music/Video mode switch: one button the size of its neighbours
             // that changes shape, colour and icon with the mode, instead of
             // a two-part switch twice their width. [trial October 2026] Can
@@ -815,20 +844,6 @@ internal fun VideoTopBarSection(
             }
         }
 
-        // A greeting beside the profile picture, so the bar has something to
-        // say whether or not the mode switch is on it. It gives way to the
-        // buttons: the end padding is their width, with or without the switch.
-        if (topBarOptions.showGreeting) com.ivor.ivormusic.ui.components.HomeGreeting(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(
-                    start = 56.dp,
-                    // One 44dp button and its gap for each button drawn.
-                    end = 56.dp * (1 + (if (showModeToggle) 1 else 0) +
-                        (if (showNotifications) 1 else 0) +
-                        (if (showDownloads) 1 else 0))
-                )
-        )
     }
 }
 
