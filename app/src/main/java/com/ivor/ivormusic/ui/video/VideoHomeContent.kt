@@ -790,16 +790,17 @@ internal fun VideoTopBarSection(
 
         if (!branded) profile()
         BoxWithConstraints(Modifier.weight(1f)) {
+            val headerWidth = maxWidth
             val labelWidth = 60.dp * LocalDensity.current.fontScale
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (branded) {
-                    if (maxWidth >= labelWidth + 40.dp || maxWidth < labelWidth) {
+                    if (headerWidth >= labelWidth + 40.dp || headerWidth < labelWidth) {
                         AdiosMascot()
                         Spacer(Modifier.width(6.dp))
                     }
-                    if (maxWidth >= labelWidth) AdiosWordmark()
+                    if (headerWidth >= labelWidth) AdiosWordmark()
                 }
-                if (topBarOptions.showGreeting && maxWidth >= (if (branded) 300.dp else 100.dp)) {
+                if (topBarOptions.showGreeting && headerWidth >= (if (branded) 300.dp else 100.dp)) {
                     com.ivor.ivormusic.ui.components.HomeGreeting(Modifier.padding(horizontal = 12.dp))
                 }
             }
