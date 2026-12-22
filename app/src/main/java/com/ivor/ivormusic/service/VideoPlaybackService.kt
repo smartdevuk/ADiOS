@@ -31,6 +31,7 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.ivor.ivormusic.BuildConfig
 import com.ivor.ivormusic.MainActivity
 import com.ivor.ivormusic.R
 
@@ -276,11 +277,7 @@ class VideoPlaybackService : MediaSessionService() {
         val sessionIntent = PendingIntent.getActivity(
             this,
             0,
-            if (com.ivor.ivormusic.BuildConfig.IS_TV) {
-                Intent().setClassName(this, "com.ivor.ivormusic.tv.TvActivity")
-            } else {
-                Intent(this, MainActivity::class.java)
-            },
+            Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
@@ -434,12 +431,50 @@ class VideoPlaybackService : MediaSessionService() {
         @Volatile
         private var pendingControls: QueueControls? = null
 
+        // TvActivity closes the player in onStop. Keep media keys available
+        // while watching without starting a background service or notification.
+        // Wait for playable media so building a session never delays the first
+        // frame of the player UI on a slow stick.
+        private var tvSession: MediaSession? = null
+        private var tvReadyListener: Player.Listener? = null
+
+        private fun attachTvSession(context: Context, player: Player) {
+            if (pendingPlayer === player && (tvSession != null || tvReadyListener != null)) return
+            detachTvSession()
+            pendingPlayer = player
+            val app = context.applicationContext
+            val listener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState != Player.STATE_READY || tvReadyListener !== this) return
+                    player.removeListener(this)
+                    tvReadyListener = null
+                    try {
+                        val published = QueuePlayer(player) { pendingControls }
+                        tvSession = MediaSession.Builder(app, published).setId(SESSION_ID).build()
+                    } catch (e: Exception) {
+                        KLog.w(TAG, "Could not publish TV media controls", e)
+                    }
+                }
+            }
+            tvReadyListener = listener
+            player.addListener(listener)
+            listener.onPlaybackStateChanged(player.playbackState)
+        }
+
+        private fun detachTvSession() {
+            tvReadyListener?.let { pendingPlayer?.removeListener(it) }
+            tvReadyListener = null
+            tvSession?.release()
+            tvSession = null
+        }
+
         /**
          * The queue changed - a video started, the playlist was edited, Up Next
          * arrived - so previous/next may have become available or gone away.
          * Call on the player's application thread.
          */
         fun publishQueueCommands() {
+            if (BuildConfig.IS_TV) (tvSession?.player as? QueuePlayer)?.publishQueueCommands()
             instance?.queuePlayer?.publishQueueCommands()
         }
 
@@ -456,8 +491,9 @@ class VideoPlaybackService : MediaSessionService() {
          * background service start is refused from Android 12 onwards.
          */
         fun start(context: Context, player: Player, controls: QueueControls) {
-            pendingPlayer = player
             pendingControls = controls
+            if (BuildConfig.IS_TV) return attachTvSession(context, player)
+            pendingPlayer = player
             // A start request cancels a pending stop, but it does not re-run
             // onCreate on a service that is still alive, so an already-running
             // instance is asked to rebuild its session directly.
@@ -480,9 +516,11 @@ class VideoPlaybackService : MediaSessionService() {
          * application thread, so the teardown is ordered correctly.
          */
         fun stop(context: Context) {
+            if (BuildConfig.IS_TV) detachTvSession()
             instance?.releaseSession()
             pendingPlayer = null
             pendingControls = null
+            if (BuildConfig.IS_TV) return
             try {
                 context.stopService(Intent(context, VideoPlaybackService::class.java))
             } catch (e: Exception) {
