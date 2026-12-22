@@ -2020,7 +2020,7 @@
     <string name="sp_app_icon">App icon</string>
     <string name="sp_app_icon_subtitle">Customize launcher icon style and colors</string>
     <string name="app_icon_classic">ADiOS</string>
-    <string name="app_icon_classic_desc">Winking mint clapperboard with an apricot play button</string>
+    <string name="app_icon_classic_desc">Mint letter A with a play symbol</string>
     <string name="app_icon_crimson">Crimson Beat</string>
     <string name="app_icon_crimson_desc">Ruby red with rose play button &amp; golden amber progress bar</string>
     <string name="app_icon_midnight">Midnight Cyber</string>

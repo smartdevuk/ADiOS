@@ -660,7 +660,7 @@ private fun DownloadedVideo.asOfflineVideoItem() = VideoItem(
 )
 
 @Composable
-internal fun AdiosMascot() {
+internal fun AdiosMark() {
     Image(
         painter = painterResource(R.drawable.ic_launcher_foreground),
         contentDescription = null,
@@ -795,7 +795,7 @@ internal fun VideoTopBarSection(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (branded) {
                     if (headerWidth >= labelWidth + 40.dp || headerWidth < labelWidth) {
-                        AdiosMascot()
+                        AdiosMark()
                         Spacer(Modifier.width(6.dp))
                     }
                     if (headerWidth >= labelWidth) AdiosWordmark()

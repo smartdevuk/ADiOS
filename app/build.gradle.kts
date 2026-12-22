@@ -44,8 +44,8 @@ android {
         // platform did not gain until API 33.
         minSdk = 26
         targetSdk = 36
-        versionCode = if (adiosTv) 2 else 5
-        versionName = if (adiosTv) "1.1" else "1.4"
+        versionCode = if (adiosTv) 3 else 6
+        versionName = if (adiosTv) "1.1.1" else "1.4.1"
         buildConfigField("boolean", "IS_TV", adiosTv.toString())
         manifestPlaceholders["appLabel"] = "@string/app_name"
 

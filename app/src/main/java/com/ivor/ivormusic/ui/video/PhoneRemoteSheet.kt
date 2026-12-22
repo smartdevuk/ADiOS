@@ -117,7 +117,7 @@ internal fun PhoneRemoteSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (LocalAdiosPalette.current) AdiosMascot()
+                if (LocalAdiosPalette.current) AdiosMark()
                 else Icon(Icons.Rounded.Tv, null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
