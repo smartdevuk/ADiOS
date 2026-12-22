@@ -38,14 +38,15 @@ android {
 
     defaultConfig {
         applicationId = if (adiosTv) "uk.smartdev.adios.tv" else "uk.smartdev.port22.video"
-        // Android 8.0. Anything below 33 only works because core library
+        // Fire OS 6 uses Android 7.1 (API 25). Phones still require Android 8.0.
+        // Anything below 33 only works because core library
         // desugaring is enabled below - NewPipe Extractor calls Java 10/11
         // methods (URLEncoder.encode(String, Charset) and friends) that the
         // platform did not gain until API 33.
-        minSdk = 26
+        minSdk = if (adiosTv) 25 else 26
         targetSdk = 36
-        versionCode = if (adiosTv) 3 else 6
-        versionName = if (adiosTv) "1.1.1" else "1.4.1"
+        versionCode = if (adiosTv) 4 else 6
+        versionName = if (adiosTv) "1.1.2" else "1.4.1"
         buildConfigField("boolean", "IS_TV", adiosTv.toString())
         manifestPlaceholders["appLabel"] = "@string/app_name"
 

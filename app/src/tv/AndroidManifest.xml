@@ -11,7 +11,7 @@
     <application
         android:allowBackup="false"
         android:banner="@drawable/adios_tv_banner"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/adios_tv_icon"
         android:label="@string/tv_app_name"
         android:theme="@style/Theme.AdiosTv"
         android:enableOnBackInvokedCallback="true">
