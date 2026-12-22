@@ -10,11 +10,13 @@ import kotlinx.coroutines.sync.withLock
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
+import org.json.JSONArray
+import com.ivor.ivormusic.BuildConfig
 import java.util.concurrent.TimeUnit
 
 /**
  * Repository for checking app updates from GitHub Releases.
- * Uses GitHub API to fetch the latest release and compare version tags.
+ * Uses GitHub API to fetch the latest release and compare versioned APKs.
  * Supports ABI-aware APK matching for split builds.
  */
 class UpdateRepository {
@@ -23,7 +25,7 @@ class UpdateRepository {
     
     /**
      * Check if an update is available.
-     * @param repoPath The GitHub repo path (e.g., "ivorisnoob/TheMusicApp")
+     * @param repoPath The GitHub repo path (smartdevuk/ADiOS)
      * @param currentVersion The current app version (e.g., "1.4")
      * @return UpdateResult with update info or current status
      */
@@ -57,14 +59,15 @@ class UpdateRepository {
 
     private fun fetchLatestRelease(repoPath: String, currentVersion: String): UpdateResult {
         try {
-            val url = "$GITHUB_API_BASE/$repoPath/releases/latest"
+            require(repoPath == "smartdevuk/ADiOS")
+            val url = "$GITHUB_API_BASE/$repoPath/releases?per_page=100"
 
             KLog.d(tag, "Checking for updates at: $url")
 
             val request = Request.Builder()
                 .url(url)
                 .header("Accept", "application/vnd.github.v3+json")
-                .header("User-Agent", "Koda-Android")
+                .header("User-Agent", "ADiOS-Android")
                 .build()
 
             return client.newCall(request).execute().use { response ->
@@ -72,58 +75,7 @@ class UpdateRepository {
                     200 -> {
                         val json = response.body?.string()
                             ?: return@use UpdateResult.Error("GitHub returned an empty response")
-                        val jsonObject = JSONObject(json)
-
-                        val tagName = jsonObject.optString("tag_name", "")
-                        val releaseName = jsonObject.optString("name", tagName)
-                        val releaseNotes = jsonObject.optString("body", "")
-                        val htmlUrl = jsonObject.optString("html_url", "")
-                        val publishedAt = jsonObject.optString("published_at", "")
-
-                        val apkAssets = mutableListOf<ApkAsset>()
-                        val assets = jsonObject.optJSONArray("assets")
-                        if (assets != null) {
-                            for (i in 0 until assets.length()) {
-                                val asset = assets.getJSONObject(i)
-                                val name = asset.optString("name", "")
-                                if (name.endsWith(".apk")) {
-                                    apkAssets.add(
-                                        ApkAsset(
-                                            name = name,
-                                            downloadUrl = asset.optString("browser_download_url"),
-                                            size = asset.optLong("size", 0L)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                        val latestVersion = tagName.removePrefix("v").removePrefix("V")
-                        val cleanCurrentVersion = currentVersion.removePrefix("v").removePrefix("V")
-
-                        KLog.d(tag, "Latest version: $latestVersion, Current: $cleanCurrentVersion")
-
-                        val isUpdateAvailable = isNewerVersion(latestVersion, cleanCurrentVersion)
-
-                        if (isUpdateAvailable) {
-                            UpdateResult.UpdateAvailable(
-                                latestVersion = latestVersion,
-                                releaseName = releaseName,
-                                releaseNotes = releaseNotes,
-                                htmlUrl = htmlUrl,
-                                apkAssets = apkAssets,
-                                apkDownloadUrl = findBestApk(apkAssets)?.downloadUrl,
-                                publishedAt = publishedAt,
-                            )
-                        } else {
-                            UpdateResult.UpToDate(
-                                currentVersion = cleanCurrentVersion,
-                                latestVersion = latestVersion,
-                                releaseName = releaseName,
-                                releaseNotes = releaseNotes,
-                                htmlUrl = htmlUrl,
-                                publishedAt = publishedAt,
-                            )
-                        }
+                        selectUpdate(JSONArray(json), currentVersion, BuildConfig.IS_TV)
                     }
                     404 -> {
                         KLog.w(tag, "No releases found for $repoPath")
@@ -143,6 +95,38 @@ class UpdateRepository {
         }
     }
     
+    // A combined release can contain two independent app versions. TV-only
+    // releases are deliberately not marked Latest. Compare stable assets by name.
+    internal fun selectUpdate(releases: JSONArray, current: String, tv: Boolean): UpdateResult {
+        val pattern = if (tv) Regex("""ADiOS-TV-([0-9]{1,6}(?:[.][0-9]{1,6}){1,3})[.]apk""")
+            else Regex("""ADiOS-([0-9]{1,6}(?:[.][0-9]{1,6}){1,3})-arm64[.]apk""")
+        var chosen: UpdateResult.UpdateAvailable? = null
+        for (i in 0 until releases.length()) {
+            val release = releases.optJSONObject(i) ?: continue
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue
+            val tagName = release.optString("tag_name")
+            if (!tagName.matches(Regex("""(?:tv-)?v[0-9]+(?:[.][0-9]+){1,3}"""))) continue
+            val assets = release.optJSONArray("assets") ?: continue
+            for (j in 0 until assets.length()) {
+                val asset = assets.optJSONObject(j) ?: continue
+                val name = asset.optString("name")
+                val version = pattern.matchEntire(name)?.groupValues?.get(1) ?: continue
+                val url = "https://github.com/smartdevuk/ADiOS/releases/download/$tagName/$name"
+                if (asset.optString("browser_download_url") != url) continue
+                val size = asset.optLong("size")
+                if (size !in 1L..150_000_000L) continue
+                if (chosen != null && !isNewerVersion(version, chosen.latestVersion)) continue
+                val apk = ApkAsset(name, url, size, asset.optString("digest").takeIf { it.startsWith("sha256:") })
+                chosen = UpdateResult.UpdateAvailable(version, release.optString("name"),
+                    release.optString("body"), "https://github.com/smartdevuk/ADiOS/releases/tag/$tagName",
+                    listOf(apk), url, release.optString("published_at"))
+            }
+        }
+        val best = chosen ?: return UpdateResult.NoReleases
+        return if (isNewerVersion(best.latestVersion,current)) best else
+            UpdateResult.UpToDate(current,best.latestVersion,best.releaseName,best.releaseNotes,best.htmlUrl,best.publishedAt)
+    }
+
     /**
      * Compare version strings to determine if latest is newer than current.
      * Handles formats like "1.4", "1.4.1", "2.0"
@@ -187,6 +171,7 @@ class UpdateRepository {
          * Find the best matching APK for this device
          */
         fun findBestApk(assets: List<ApkAsset>): ApkAsset? {
+            if (BuildConfig.IS_TV) return assets.singleOrNull { it.name.startsWith("ADiOS-TV-") }
             val abi = getDeviceAbi()
             // First try exact ABI match
             val abiMatch = assets.find { asset ->
@@ -219,7 +204,8 @@ class UpdateRepository {
 data class ApkAsset(
     val name: String,
     val downloadUrl: String,
-    val size: Long
+    val size: Long,
+    val digest: String? = null
 )
 
 /**

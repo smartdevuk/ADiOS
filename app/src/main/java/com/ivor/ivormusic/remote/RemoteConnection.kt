@@ -13,7 +13,7 @@ import javax.security.auth.x500.X500Principal
 
 /** First use requires the short-lived code on the TV. Pin its certificate on success. */
 internal class RemoteConnection(val endpoint: Endpoint, pin: String?, advertised: String? = null) : Closeable {
-    private val socket: SSLSocket
+    internal val socket: SSLSocket
     val identity: String
 
     init {

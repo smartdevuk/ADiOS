@@ -87,6 +87,7 @@ import com.ivor.ivormusic.util.rememberKodaHaptics
 internal fun VideoItem.canSendToTv(): Boolean = !BuildConfig.IS_TV && videoId.matches(youtubeId)
 
 /** A single remote for Home, the watch page and the video card menu. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun PhoneRemoteSheet(
     onDismiss: () -> Unit,
@@ -97,7 +98,10 @@ internal fun PhoneRemoteSheet(
     val context = LocalContext.current
     val link = remember(context) { PhoneLink.get(context) }
     val state by link.state.collectAsStateWithLifecycle()
-    var sent by rememberSaveable(video?.videoId) { mutableStateOf(false) }
+    val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
+    val controller = player ?: if (activity != null) androidx.lifecycle.viewmodel.compose.viewModel<VideoPlayerViewModel>(activity)
+        else androidx.lifecycle.viewmodel.compose.viewModel<VideoPlayerViewModel>()
+    var advanced by rememberSaveable { mutableStateOf(false) }
     DisposableEffect(link) {
         link.discover()
         onDispose { link.stopDiscovery() }
@@ -150,21 +154,29 @@ internal fun PhoneRemoteSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (video != null && !sent) {
-                SendVideo(video, state.linked, state.busy) {
-                    // Read at send time. Pairing can take a while and autoplay may
-                    // already have moved the phone on to a different video.
-                    val source = player?.takeIf { it.currentVideo.value?.videoId == video.videoId }
-                    val position = if (video.isLive || source?.isLive?.value == true) 0L
-                        else source?.positionMs?.value ?: 0L
-                    link.play(video.videoId, video.title, video.channelName, position) {
-                        sent = true
-                        source?.takeIf { it.currentVideo.value?.videoId == video.videoId }?.pause()
+            if (state.linked) {
+                Text(if (state.following)
+                    "Use the normal phone player. Open a video, pause, skip or seek and the TV follows. Keep ADiOS TV open."
+                    else "Watch on the TV using your phone’s video player. Both devices need to stay on the same Wi-Fi.")
+                if (video != null && controller.currentVideo.value?.videoId != video.videoId) {
+                    SendVideo(video, true, state.busy) {
+                        controller.playVideo(video)
+                        link.follow()
+                        onDismiss()
                     }
                 }
-            }
-            if (state.linked) {
-                RemoteControls(link, state.busy)
+                Button(onClick = {
+                    if (state.following) link.stopFollowing() else link.follow()
+                    onDismiss()
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (state.following) "Unlink from TV" else "Watch on TV")
+                }
+                if (state.following) {
+                    FilledTonalButton(onClick = onDismiss) { Text("Browse videos") }
+                } else {
+                    TextButton(onClick = { advanced = !advanced }) { Text("Remote and pairing options") }
+                    if (advanced) RemoteControls(link, state.busy)
+                }
             } else {
                 PairingForm(state) { address, code -> link.pair(address, code) }
             }

@@ -432,12 +432,6 @@ private fun AvailableUpdateContent(result: UpdateResult.UpdateAvailable) {
     val context = LocalContext.current
     val bestApk = remember(result.apkAssets) { UpdateRepository.findBestApk(result.apkAssets) }
 
-    // Koda hands the asset URL to the system browser and always has: it holds
-    // no REQUEST_INSTALL_PACKAGES permission and never writes an APK itself, so
-    // the download and the install prompt stay with the components the user
-    // already trusts. What was missing was any acknowledgement that the tap did
-    // anything - and, when no app could take the intent, the failure was
-    // swallowed and the button looked dead.
     var handoff by remember(result.htmlUrl) { mutableStateOf<DownloadHandoff?>(null) }
     fun handOff(url: String, label: String) {
         handoff = if (context.openExternal(url)) {
@@ -466,7 +460,7 @@ private fun AvailableUpdateContent(result: UpdateResult.UpdateAvailable) {
             Button(
                 onClick = {
                     if (bestApk != null) {
-                        handOff(bestApk.downloadUrl, bestApk.name)
+                        if (!com.ivor.ivormusic.data.AppUpdates.install(context, result)) handOff(bestApk.downloadUrl, bestApk.name)
                     } else {
                         handOff(result.htmlUrl, result.latestVersion)
                     }

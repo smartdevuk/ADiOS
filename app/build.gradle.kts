@@ -45,8 +45,8 @@ android {
         // platform did not gain until API 33.
         minSdk = if (adiosTv) 25 else 26
         targetSdk = 36
-        versionCode = if (adiosTv) 4 else 6
-        versionName = if (adiosTv) "1.1.2" else "1.4.1"
+        versionCode = if (adiosTv) 5 else 7
+        versionName = if (adiosTv) "1.2" else "1.5"
         buildConfigField("boolean", "IS_TV", adiosTv.toString())
         manifestPlaceholders["appLabel"] = "@string/app_name"
 
@@ -184,7 +184,7 @@ kotlin {
 // Build info available via BuildConfig
 android.defaultConfig.apply {
     // The fork maintains its own source and issue tracker.
-    buildConfigField("String", "UPDATE_REPO", "\"\"")
+    buildConfigField("String", "UPDATE_REPO", "\"smartdevuk/ADiOS\"")
     buildConfigField("String", "GITHUB_REPO", "\"smartdevuk/ADiOS\"")
     buildConfigField("String", "GITHUB_USERNAME", "\"smartdevuk\"")
 }

@@ -244,6 +244,7 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
                 val advice by viewModel.recovery.connectionAdvice.collectAsState()
                 val message = if (advice == null) R.string.sh_playback_failed else R.string.conn_refused_title
                 Text(stringResource(message), color = Color.White, fontSize = 24.sp)
+                if (advice != null) Text("If this plays on your phone, choose Watch on TV in ADiOS on your phone.", color = MaterialTheme.colorScheme.primary)
                 Text(video.title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Button(onClick = { viewModel.recovery.retry() }) { Text(stringResource(R.string.action_retry)) }
             }

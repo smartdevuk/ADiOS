@@ -972,6 +972,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      * as the player-wide MediaSource factory, so a lazy declared further down
      * the class would still be an uninitialised delegate at that point.
      */
+    private val sharedMedia = MutableStateFlow<com.ivor.ivormusic.remote.FollowMedia?>(null)
     private val streamDataSourceFactory = run {
         // MusicService used to be the cache's only initializer. Video owns a
         // separate player and can run without that service, so it must make the
@@ -980,6 +981,35 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     }
 
     init {
+        if (!com.ivor.ivormusic.BuildConfig.IS_TV) viewModelScope.launch {
+            val link = com.ivor.ivormusic.remote.PhoneLink.get(context)
+            combine(link.target, sharedMedia) { target, source -> target to source }
+                .collectLatest { (target, source) ->
+                    val active = _exoPlayer
+                    if (target == null || active == null) return@collectLatest
+                    if (source == null) {
+                        if (_currentQuality.value?.isDASH == true && !_isLocalPlayback.value) {
+                            linkedRendition()?.let(::setQuality)
+                        }
+                        return@collectLatest
+                    }
+                    link.feedback("Connecting to TV…")
+                    try {
+                        com.ivor.ivormusic.remote.FollowSession(target, source, active) { msg ->
+                            if (msg == "Disconnected on TV") link.stopFollowing(msg) else link.feedback(msg)
+                        }.run()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (isActive) {
+                            val message = if (e is IllegalStateException) "Update ADiOS TV to use linked playback."
+                                else "TV disconnected. Open ADiOS TV and link again."
+                            link.stopFollowing(message)
+                            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+        }
         observeProfileSwitches()
         // Session controls, mini previews and on-screen buttons follow the same destinations.
         // Read one snapshot on a tap too, so two presses in the same frame cannot use stale data.
@@ -2816,6 +2846,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
 
     /** Nothing of the previous video may survive into this one. */
     private fun clearPreviousVideo(video: VideoItem) {
+        sharedMedia.value = null
         // Zero the progress for the new video rather than letting the previous
         // one's position sit in the seek bar until the first poll lands.
         resetProgress()
@@ -3086,7 +3117,16 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
      * subtitle. Koda renders cues itself instead - see [setCaptionTrack] - so
      * this only ever deals with video and audio.
      */
-    private fun loadQuality(quality: VideoQuality) {
+    private fun linkedRendition(): VideoQuality? {
+        val choices = _availableQualities.value.filter { !it.isLive && !it.isDASH && it.url.startsWith("https://") }
+        return if (choices.isEmpty()) null else pickDefaultQuality(choices)
+    }
+
+    private fun loadQuality(requested: VideoQuality) {
+        val quality = if (requested.isDASH && !requested.isLive && !com.ivor.ivormusic.BuildConfig.IS_TV &&
+            com.ivor.ivormusic.remote.PhoneLink.get(context).state.value.following) {
+            linkedRendition() ?: requested
+        } else requested
         _currentQuality.value = quality
 
         if (quality.isLive) {
@@ -3097,6 +3137,14 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         }
 
         if (quality.isDASH) {
+            sharedMedia.value = null
+            if (!com.ivor.ivormusic.BuildConfig.IS_TV) {
+                val link = com.ivor.ivormusic.remote.PhoneLink.get(context)
+                if (link.state.value.following) {
+                    link.feedback("This stream plays on your phone. The next regular video will play on TV.")
+                    android.widget.Toast.makeText(context, link.state.value.message, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             // Adaptive manifest - hand it to the player and let its MediaSource
             // factory build the DASH/HLS source, no merging needed.
             _exoPlayer?.setMediaItem(
@@ -3111,41 +3159,22 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             // own xtags, so it caches under its own key beside the original.
             val dub = if (quality.audioUrl != null && !_isLocalPlayback.value) selectedDub() else null
             val audioUrl = dub?.url ?: quality.audioUrl
-            val primarySource = if (audioUrl != null) {
-                // Non-DASH with separate audio - use MergingMediaSource.
-                // adjustPeriodTimeOffsets aligns the two tracks' start offsets,
-                // preventing A/V desync when they don't begin at the same time.
-                // The merged source reports the *video* item's MediaItem, which
-                // is why the metadata rides on that one.
-                val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(
-                        cachedProgressiveMediaItem(
-                            uri = quality.url,
-                            stream = VideoPlaybackCacheStream.VIDEO,
-                            fallbackVariant = quality.cacheVariant,
-                        )
-                    )
-                val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(
-                        cachedProgressiveMediaItem(
-                            uri = audioUrl,
-                            stream = VideoPlaybackCacheStream.AUDIO,
-                            fallbackVariant = dub?.let { "audio-${it.id}" } ?: "original-audio",
-                            includeNowPlayingMetadata = false,
-                        )
-                    )
-                MergingMediaSource(true, videoSource, audioSource)
-            } else {
-                ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(
-                        cachedProgressiveMediaItem(
-                            uri = quality.url,
-                            stream = VideoPlaybackCacheStream.MUXED,
-                            fallbackVariant = quality.cacheVariant,
-                        )
-                    )
+            val videoItem = cachedProgressiveMediaItem(
+                quality.url,
+                if (audioUrl == null) VideoPlaybackCacheStream.MUXED else VideoPlaybackCacheStream.VIDEO,
+                quality.cacheVariant,
+            )
+            val audioItem = audioUrl?.let {
+                cachedProgressiveMediaItem(it, VideoPlaybackCacheStream.AUDIO,
+                    dub?.let { track -> "audio-${track.id}" } ?: "original-audio", false)
             }
-
+            val factory = ProgressiveMediaSource.Factory(dataSourceFactory)
+            val picture = factory.createMediaSource(videoItem)
+            val primarySource = if (audioItem == null) picture else
+                MergingMediaSource(true, picture, factory.createMediaSource(audioItem))
+            if (!com.ivor.ivormusic.BuildConfig.IS_TV && !_isLocalPlayback.value) {
+                sharedMedia.value = com.ivor.ivormusic.remote.FollowMedia(videoItem, audioItem, dataSourceFactory)
+            }
             _exoPlayer?.setMediaSource(primarySource)
         }
         _exoPlayer?.prepare()
@@ -3548,6 +3577,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     }
 
     fun closePlayer() {
+        sharedMedia.value = null
         playbackGeneration++
         videoLoader.begin()
         navigation.value = VideoNavigationHistory()

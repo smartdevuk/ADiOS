@@ -13,6 +13,7 @@ import java.io.File
 import javax.net.ssl.SSLHandshakeException
 
 internal data class PhoneLinkState(
+    val following: Boolean = false,
     val linked: Boolean = false,
     val address: String = "",
     val devices: List<NearbyTv> = emptyList(),
@@ -36,7 +37,7 @@ internal class PhoneLink private constructor(app: Context) {
     private val discovery = TvDiscovery(app) { devices -> ui.update { it.copy(devices = devices) } }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val actions = Channel<() -> Unit>(capacity = 24)
-    private var saved: Link? = null
+    @Volatile private var saved: Link? = null
     private var connection: RemoteConnection? = null
     private var lastUse = 0L
 
@@ -88,7 +89,26 @@ internal class PhoneLink private constructor(app: Context) {
         }
     }
 
+    private val active = MutableStateFlow<FollowTarget?>(null)
+    val target = active.asStateFlow()
+
+    fun follow() {
+        val tv = saved ?: return
+        val endpoint = ui.value.devices.firstOrNull { it.identity == tv.identity }?.address
+            ?.let(Endpoint::parse) ?: tv.endpoint
+        active.value = FollowTarget(endpoint, tv.identity, tv.token)
+        ui.update { it.copy(following = true, message = "Open a video on your phone to watch on TV.") }
+    }
+
+    fun stopFollowing(reason: String = "Playing on this phone") {
+        active.value = null
+        ui.update { it.copy(following = false, message = reason) }
+    }
+
+    fun feedback(message: String) { ui.update { it.copy(message = message) } }
+
     fun forget() {
+        stopFollowing()
         actions.trySend {
             disconnect()
             file.delete()
@@ -114,6 +134,7 @@ internal class PhoneLink private constructor(app: Context) {
                 save(Link(target, session.identity, reply.getString("token")))
                 lastUse = SystemClock.elapsedRealtime()
                 status("TV linked")
+                follow()
             } else {
                 disconnect()
                 status("Check the code on the TV. Request a new one if it expired.")
@@ -132,16 +153,7 @@ internal class PhoneLink private constructor(app: Context) {
         if (query.isNotBlank()) send(JSONObject().put("action", "search").put("query", query.trim().take(240)), "Search sent")
     }
 
-    fun play(videoId: String, title: String, channelName: String, positionMs: Long = 0L, onSent: () -> Unit = {}) {
-        if (!youtubeId.matches(videoId)) {
-            ui.update { it.copy(message = "Choose a YouTube video to play on TV.") }
-            return
-        }
-        send(JSONObject().put("action", "video").put("id", videoId).put("title", title.take(240))
-            .put("channel", channelName.take(120)).put("position", positionMs), "Sent to TV", onSent)
-    }
-
-    private fun send(request: JSONObject, success: String, onSent: (() -> Unit)? = null) {
+    private fun send(request: JSONObject, success: String) {
         val queued = SystemClock.elapsedRealtime()
         val key = request.optString("action") == "key"
         if (!key) ui.update { it.copy(busy = true, message = "Connecting…") }
@@ -165,12 +177,12 @@ internal class PhoneLink private constructor(app: Context) {
                 "ok" -> {
                     if (target != link.endpoint) save(link.copy(endpoint = target))
                     status(success)
-                    if (onSent != null) scope.launch(Dispatchers.Main.immediate) { onSent() }
                 }
                 "revoked" -> {
                     disconnect()
                     file.delete()
                     saved = null
+                    stopFollowing()
                     status("This TV has unlinked the phone. Link it again.")
                 }
                 else -> status("The TV couldn’t use that command.")

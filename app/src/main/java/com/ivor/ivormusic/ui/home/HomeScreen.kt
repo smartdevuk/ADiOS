@@ -786,10 +786,7 @@ fun HomeScreen(
             highlights = highlights,
             onUpdate = {
                 closePrompt()
-                // The same hand-off the update screen makes. When nothing can
-                // take the link, that screen is where the reason is explained.
-                val url = UpdateRepository.findBestApk(update.apkAssets)?.downloadUrl ?: update.htmlUrl
-                if (!updateContext.openExternal(url)) onNavigateToUpdate()
+                if (!com.ivor.ivormusic.data.AppUpdates.install(updateContext, update)) onNavigateToUpdate()
             },
             onDetails = {
                 closePrompt()

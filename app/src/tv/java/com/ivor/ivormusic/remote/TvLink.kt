@@ -30,7 +30,7 @@ internal data class TvLinkState(
 )
 
 /** A listener exists only while the activity is visible and opted in. */
-internal class TvLink(context: Context, private val dispatch: (RemoteCommand) -> Unit) {
+internal class TvLink(context: Context, private val receiver: FollowReceiver, private val dispatch: (RemoteCommand) -> Unit) {
     private val app = context.applicationContext
     private val net = app.getSystemService(ConnectivityManager::class.java)
     private val nsd = app.getSystemService(NsdManager::class.java)
@@ -150,7 +150,7 @@ internal class TvLink(context: Context, private val dispatch: (RemoteCommand) ->
                 }
                 while (isActive) {
                     val client = socket.accept() as SSLSocket
-                    if (!isActive || !client.inetAddress.isSiteLocalAddress || clients.size >= 4) {
+                    if (!isActive || !client.inetAddress.isSiteLocalAddress || clients.size >= 8) {
                         client.close()
                         continue
                     }
@@ -180,13 +180,38 @@ internal class TvLink(context: Context, private val dispatch: (RemoteCommand) ->
         client.soTimeout = 6_000
         client.tcpNoDelay = true
         client.startHandshake()
-        while (currentCoroutineContext().isActive) {
-            val frame = client.readFrame()
-            val reply = withContext(Dispatchers.Main.immediate) { receive(frame) }
-            client.sendFrame(reply)
-            if (reply.optString("status") != "ok") return
-            client.soTimeout = 30_000
+        var controlling = ""
+        try {
+            while (currentCoroutineContext().isActive) {
+                val frame = client.readFrame()
+                val action = frame.optString("action")
+                if (action == "track") {
+                    client.soTimeout = 15000
+                    val pipe = TrackPipe(client)
+                    val accepted = withContext(Dispatchers.Main.immediate) {
+                        authorised(frame) && receiver.attach(frame.optString("session"), frame.optInt("index",-1), pipe)
+                    }
+                    client.sendFrame(JSONObject().put("status",if (accepted) "ok" else "rejected"))
+                    if (accepted) pipe.closed.await()
+                    return
+                }
+                val reply = withContext(Dispatchers.Main.immediate) { receive(frame) }
+                if (action == "sync" && reply.optString("status") == "ok") controlling = frame.optString("session")
+                client.sendFrame(reply)
+                if (reply.optString("status") != "ok") return
+                client.soTimeout = 30_000
+            }
+        } finally {
+            if (controlling.isNotBlank()) withContext(NonCancellable + Dispatchers.Main) {
+                receiver.disconnect(controlling)
+            }
         }
+    }
+
+    private fun authorised(frame: JSONObject): Boolean {
+        val expected = tokenHash ?: return false
+        val actual = fingerprint(frame.optString("token").toByteArray())
+        return MessageDigest.isEqual(expected.toByteArray(), actual.toByteArray())
     }
 
     private fun receive(frame: JSONObject): JSONObject {
@@ -205,9 +230,8 @@ internal class TvLink(context: Context, private val dispatch: (RemoteCommand) ->
             endCode("Phone linked. You can close this screen.")
             return response("ok").put("token", token)
         }
-        val expected = tokenHash ?: return response("revoked")
-        val actual = fingerprint(frame.optString("token").toByteArray())
-        if (!MessageDigest.isEqual(expected.toByteArray(), actual.toByteArray())) return response("revoked")
+        if (!authorised(frame)) return response("revoked")
+        if (frame.optString("action") == "sync") return receiver.sync(frame)
         if (frame.optString("action") != "ping") {
             val command = decodeCommand(frame) ?: return response("unsupported")
             dispatch(command)
@@ -233,6 +257,7 @@ internal class TvLink(context: Context, private val dispatch: (RemoteCommand) ->
     }
 
     private fun closeListener() {
+        receiver.stop()
         registration?.let { runCatching { nsd?.unregisterService(it) } }
         registration = null
         binding?.cancel()

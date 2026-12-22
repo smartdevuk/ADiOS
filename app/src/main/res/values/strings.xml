@@ -2820,14 +2820,14 @@
     <string name="recap_share_failed">Couldn\'t make the image. Try again.</string>
     <string name="recap_share_footer">KODA RECAP</string>
     <string name="vp_reset_zoom">Reset video zoom</string>
-    <string name="remote_title">TV remote</string>
+    <string name="remote_title">Watch on TV</string>
     <string name="remote_link">Link TV</string>
     <string name="remote_linked">Linked · %1$s</string>
     <string name="remote_link_steps">On the same Wi-Fi, open ADiOS TV and choose “Link phone”. Select your TV or type its address, then enter the code on your TV.</string>
     <string name="remote_address">TV address</string>
     <string name="remote_address_example" translatable="false">192.168.1.5:38522</string>
     <string name="remote_code">Six-digit code</string>
-    <string name="remote_send">Send to TV</string>
+    <string name="remote_send">Watch on TV</string>
     <string name="remote_pending">Link a TV to send this video</string>
     <string name="remote_search">Search on TV</string>
     <string name="remote_up">Up</string>

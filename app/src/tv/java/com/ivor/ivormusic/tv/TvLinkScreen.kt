@@ -26,9 +26,9 @@ internal fun TvLinkScreen(state: TvLinkState, focused: Int, onAction: (Int) -> U
     val expired = !state.linked && state.code.isEmpty()
     val instructions = when {
         state.linked -> listOf(
-            if (online) "Open TV remote in ADiOS on your phone to control this TV."
+            if (online) "Choose Watch on TV in ADiOS on your phone."
             else "Reconnect this TV and your phone to the same Wi-Fi network.",
-            "You can also send videos and searches while ADiOS is open here.",
+            "Play, pause or skip on your phone. Keep this app open.",
             "To link a different phone, unlink the current one first.",
         )
         !online && !expired -> listOf(
@@ -37,7 +37,7 @@ internal fun TvLinkScreen(state: TvLinkState, focused: Int, onAction: (Int) -> U
         )
         else -> listOf(
             "Connect your phone to the same Wi-Fi as this TV.",
-            "Open ADiOS on your phone and tap TV remote.",
+            "Open ADiOS on your phone and tap the TV icon.",
             "Choose this TV or enter its address, then type the six-digit code.",
         )
     }

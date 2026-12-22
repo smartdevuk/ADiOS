@@ -1,6 +1,11 @@
 package com.ivor.ivormusic.tv
 
 import android.os.Bundle
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.ui.PlayerView
+import com.ivor.ivormusic.remote.FollowReceiver
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -50,7 +55,16 @@ private val tvColors = darkColorScheme(
 class TvActivity : ComponentActivity() {
     private val browse by viewModels<TvBrowseViewModel>()
     private val player by viewModels<VideoPlayerViewModel>()
-    private val link by lazy { TvLink(applicationContext) { handlePhoneCommand(it) } }
+    private val receiver by lazy {
+        FollowReceiver(applicationContext) {
+            if (player.isExpanded.value) player.closePlayer()
+            phoneSearch = null
+        }
+    }
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        receiver.handle(event) || super.dispatchKeyEvent(event)
+
+    private val link by lazy { TvLink(applicationContext, receiver) { handlePhoneCommand(it) } }
     private var phoneSearch by mutableStateOf<String?>(null)
     internal var dialogWindow: Window? = null
 
@@ -97,6 +111,7 @@ class TvActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         link.start()
+        com.ivor.ivormusic.data.AppUpdates.checkTv(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,13 +126,25 @@ class TvActivity : ComponentActivity() {
                 }
                 val expanded by player.isExpanded.collectAsState()
                 val video by player.currentVideo.collectAsState()
+                val linkedPlayer by receiver.player.collectAsState()
                 val watching = expanded && video != null
                 TvBrowser(
-                    browse, visible = !watching, link = link,
+                    browse, visible = !watching && linkedPlayer == null, link = link,
                     phoneSearch = phoneSearch, onSearchHandled = { phoneSearch = null },
                     onPlay = { player.playVideo(it) }, onExit = { finish() },
                 )
-                if (watching) TvPlayer(player, browse, onExit = { player.closePlayer() })
+                if (linkedPlayer != null) {
+                    AndroidView(
+                        factory = { ctx -> PlayerView(ctx).apply {
+                            useController = false
+                            keepScreenOn = true
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
+                        } },
+                        update = { it.player = linkedPlayer },
+                        onRelease = { it.player = null },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (watching) TvPlayer(player, browse, onExit = { player.closePlayer() })
             }
         }
     }

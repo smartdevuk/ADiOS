@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -812,6 +813,8 @@ internal fun VideoTopBarSection(
         ) {
             if (!com.ivor.ivormusic.BuildConfig.IS_TV) {
                 val preview = LocalInlinePreview.current
+                val tv by com.ivor.ivormusic.remote.PhoneLink.get(androidx.compose.ui.platform.LocalContext.current)
+                    .state.collectAsStateWithLifecycle()
                 IconButton(
                     onClick = {
                         preview?.release()
@@ -825,8 +828,8 @@ internal fun VideoTopBarSection(
                     modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
-                        Icons.Rounded.Tv, stringResource(R.string.remote_title), Modifier.size(22.dp),
-                        tint = if (branded) colors.primary else iconColor
+                        Icons.Rounded.Tv, if (tv.following) "Unlink from TV" else stringResource(R.string.remote_title), Modifier.size(22.dp),
+                        tint = if (tv.following) colors.tertiary else if (branded) colors.primary else iconColor
                     )
                 }
             }

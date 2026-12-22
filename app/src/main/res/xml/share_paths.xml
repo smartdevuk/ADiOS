@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the FileProvider may hand out: the cache folder Koda writes share images to, nothing else. -->
+<!-- Private cache subdirectories only. -->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="updates" path="updates/" />
 </paths>
