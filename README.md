@@ -1,28 +1,62 @@
 <p align="center">
-  <img src="artwork/adios.png" width="100%" alt="ADiOS for Android and Fire TV. Your phone is the remote.">
+  <img src="artwork/adios.png" width="100%" alt="ADiOS. YouTube on your phone. Also on Fire TV.">
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-1.4-arm64.apk"><img src="artwork/get-android.svg" width="45%" alt="Download ADiOS 1.4 for Android phones"></a>
-  &nbsp;
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-TV-1.1.apk"><img src="artwork/get-fire-tv.svg" width="45%" alt="Download ADiOS TV 1.1 for Fire TV Stick"></a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-1.4.1-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.4.1 for Android phones"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-1.4-arm64.apk">ADiOS 1.4 APK</a> &nbsp; · &nbsp; <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4/ADiOS-TV-1.1.apk">ADiOS TV 1.1 APK</a> &nbsp; · &nbsp; <a href="#use-your-phone-as-a-tv-remote">Link your phone</a> &nbsp; · &nbsp; <a href="https://github.com/smartdevuk/ADiOS/releases">All releases</a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-1.4.1-arm64.apk">Phone APK 1.4.1</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
 </p>
 
-ADiOS is a YouTube client for Android phones and Fire TV. Browse without an account, jump to a chapter by name or pick a video on your phone and send it to the TV. The phone app also includes Koda’s music player, local subscriptions, playlists and downloads.
+**ADiOS is a YouTube player for Android phones.** Pinch to zoom in on small text, drag the timeline to find a chapter by name or tap Previous to play the last song again. You can watch without signing in.
+
+## Install on your phone
+
+1. [Download ADiOS 1.4.1](https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-1.4.1-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
+2. Open the APK. If Android asks, give your browser or file manager permission to install the app.
+3. Tap **Install** or **Update**. If you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0, install over it to keep your watch history, downloads and settings.
+
+ADiOS can sit alongside the official YouTube app and Koda on the same phone. The phone app keeps the original signing key and application ID, `uk.smartdev.port22.video`.
+
+## Watch and browse on the phone
+
+| To | In the video player |
+| --- | --- |
+| Go back or forward | Tap the video to show **Previous** and **Next** beside Play. Previous plays the last video from the start. On the first video, it replays the current one. Next moves forward again after you go back. |
+| Find a chapter | Drag the timeline. The name at your finger changes as you cross chapter boundaries, even on videos without preview images. Tap the chapter label to open the chapter list. |
+| Switch to full screen | Tap the video to show the controls, then tap the bottom-right fullscreen button. Tap the same corner to return. |
+| Look more closely | Pinch with two fingers to zoom from 1× to 8× on the watch page or in full screen. Drag with one finger to pan while enlarged. Pinch back to 1× or tap the reset control to restore the framing. |
+| Speed through a section | Hold the video for 2× playback, then release to return to your previous speed. |
+
+On Video Home, scroll vertically through the feed and swipe horizontally within a shelf to browse its videos. The Shorts shelf opens a vertical swipe player. You can change both Shorts and autoplay in Settings. The phone app also includes Koda’s music player, local subscriptions, playlists and downloads.
+
+Next and autoplay follow your queue first. For a standalone video, ADiOS looks for YouTube’s Up next pick among the ordinary video recommendations. It also uses related videos and already-loaded suggestions from your personal Home or subscription feed. It skips promotional placements and screens for obvious sales pitches and unrelated crypto videos. If there is no suitable choice, playback stops. You can still press Next with autoplay turned off.
+
+If you previously customised the centre buttons, open **Settings → Customization → Video player → Centre buttons**. Choose **Prev / next** or **Both** to show the video navigation controls. Double-tapping either side of the video still seeks within it.
+
+## Sign in to YouTube on the phone
+
+The profile avatar opens sign-in. Complete Google’s prompt, then return to the sign-in window so YouTube can finish establishing the session. If an unsupported-page message appears after approval, tap **Return to YouTube**. Signing in gives you access to your account’s subscriptions and personal feed. With watch history enabled in both the app and your YouTube account, plays can contribute to future recommendations.
+
+Google handles the account page inside the app’s sign-in window. The window displays the current hostname and restricts navigation to supported Google and YouTube destinations. The app stores the resulting YouTube session encrypted on your device and clears the sign-in window’s temporary browser data when you close it. Google can require another verification step or decline embedded sign-in. You can continue browsing and playing videos signed out.
+
+ADiOS uses unofficial YouTube interfaces. The order of recommendations and availability of account features can differ from the official YouTube app.
 
 ## ADiOS TV for Fire TV Stick
 
-ADiOS TV is a separate landscape app for Android-based Fire TV Sticks running Fire OS 7 or later. Its APK includes both 32-bit and 64-bit ARM support. Check the OS under **Settings → My Fire TV → About**. Sticks running Vega OS require a different app format.
+Want to watch on a bigger screen? [ADiOS TV 1.1.1](https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-TV-1.1.1.apk) is an optional app for Android-based Fire TV Sticks. Use the Fire TV remote or [link your phone](#use-your-phone-as-a-tv-remote) to search and send videos to the TV.
+
+<a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-TV-1.1.1.apk"><img src="artwork/get-fire-tv.svg" width="295" alt="Download ADiOS TV 1.1.1 for Fire TV Stick"></a>
+
+Check **Settings → My Fire TV → About** on the stick. The APK supports Fire OS 7 or later on 32-bit and 64-bit ARM. Sticks running Vega OS require a different app format.
 
 Open the TV APK on your stick with your usual sideloading app. You can also install it from a computer with Android platform tools. Enable ADB debugging on the stick, connect to its IP address, accept the on-screen prompt and run the install command in the directory containing the APK. [Amazon’s ADB instructions](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device)
 
 ```sh
 adb connect FIRE_TV_IP:5555
-adb install -r ADiOS-TV-1.1.apk
+adb install -r ADiOS-TV-1.1.1.apk
 ```
 
 Launch **ADiOS TV** from your apps. This edition works signed out. Channels you follow and your watch history are saved on the TV. Home uses local watch history to suggest videos after you start watching.
@@ -40,7 +74,7 @@ Launch **ADiOS TV** from your apps. This edition works signed out. Channels you 
 
 ## Use your phone as a TV remote
 
-Install **ADiOS 1.4** on the phone and **ADiOS TV 1.1** on the Fire TV Stick. Keep ADiOS TV open. Both devices need to be on the same trusted home network and able to reach each other over local IPv4.
+Open **ADiOS** on your phone and **ADiOS TV** on the Fire TV Stick. Keep ADiOS TV open. Both devices need to be on the same trusted home network and able to reach each other over local IPv4.
 
 1. On the TV, press Left from the first column and choose **Link phone**.
 2. On the phone, tap the **TV remote** icon at the top of Video Home. Choose the TV or type the TV address exactly as displayed if discovery is unavailable.
@@ -51,38 +85,6 @@ Use the phone’s direction pad, OK, Back, Menu and playback buttons to control 
 The link is saved between sessions. Each TV accepts one phone at a time. To switch phones, choose **Link phone → Unlink phone** on the TV, then pair again. **Forget TV** clears the saved link on the phone only. If the TV changes address, reopen the phone remote and try **Test connection**. Guest Wi-Fi and network isolation can block communication.
 
 Remote commands travel directly over TLS on the local network. The phone remembers the TV certificate after pairing. No relay server or YouTube account is needed for the remote. Your phone’s sign-in, viewing history and subscriptions stay separate from the TV.
-
-## Install or update the phone app
-
-1. Download the arm64 APK on your phone. It runs on 64-bit ARM phones with Android 8.0 or newer, including the Poco X8 Pro.
-2. Open the downloaded APK. If Android asks for permission, allow the browser or file manager you opened it with to install this app.
-3. Choose **Install** on a new device or **Update** if you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0. Install directly over that version to keep your watch history, downloads and settings.
-
-The ADiOS phone releases use the original fork’s signing key and Android application ID, `uk.smartdev.port22.video`. You can have ADiOS, YouTube and upstream Koda installed side by side.
-
-## Watch and browse on the phone
-
-| To | In the video player |
-| --- | --- |
-| Go back or forward | Tap the video to show **Previous** and **Next** beside Play. Previous plays the last video from the start. On the first video, it replays the current one. Next moves forward again after you go back. |
-| Find a chapter | Drag the timeline. The name at your finger changes as you cross chapter boundaries, even on videos without preview images. Tap the chapter label to open the chapter list. |
-| Switch to full screen | Tap the video to show the controls, then tap the bottom-right fullscreen button. Tap the same corner to return. |
-| Look more closely | Pinch with two fingers to zoom from 1× to 8× on the watch page or in full screen. Drag with one finger to pan while enlarged. Pinch back to 1× or tap the reset control to restore the framing. |
-| Speed through a section | Hold the video for 2× playback, then release to return to your previous speed. |
-
-On Video Home, scroll vertically through the feed and swipe horizontally within a shelf to browse its videos. The Shorts shelf opens a vertical swipe player. You can change both Shorts and autoplay in Settings.
-
-Next and autoplay follow your queue first. For a standalone video, ADiOS looks for YouTube’s Up next pick among the ordinary video recommendations. It also uses related videos and already-loaded suggestions from your personal Home or subscription feed. It skips promotional placements and screens for obvious sales pitches and unrelated crypto videos. If there is no suitable choice, playback stops. You can still press Next with autoplay turned off.
-
-If you previously customised the centre buttons, open **Settings → Customization → Video player → Centre buttons**. Choose **Prev / next** or **Both** to show the video navigation controls. Double-tapping either side of the video still seeks within it.
-
-## Sign in to YouTube on the phone
-
-The profile avatar opens sign-in. Complete Google’s prompt, then return to the sign-in window so YouTube can finish establishing the session. If an unsupported-page message appears after approval, tap **Return to YouTube**. Signing in gives you access to your account’s subscriptions and personal feed. With watch history enabled in both the app and your YouTube account, plays can contribute to future recommendations.
-
-Google handles the account page inside the app’s sign-in window. The window displays the current hostname and restricts navigation to supported Google and YouTube destinations. The app stores the resulting YouTube session encrypted on your device and clears the sign-in window’s temporary browser data when you close it. Google can require another verification step or decline embedded sign-in. You can continue browsing and playing videos signed out.
-
-ADiOS uses unofficial YouTube interfaces. The order of recommendations and availability of account features can differ from the official YouTube app.
 
 ## Build from source
 
@@ -111,7 +113,7 @@ Release APKs appear in `app/build/outputs/apk/release/`. The arm64 variant is `a
 
 ## Credits and licence
 
-ADiOS is a modified version of **Koda 5.4** by **Ivorisnoob and contributors**, based on commit `5a6176ffc1c5c3f4965b6f7d5210d3e43b659630`. This fork adds the video-first defaults, TV interface, phone remote, account navigation and video controls. The mint and slate palette and winking clapperboard draw on [Telly Ho!](https://github.com/smartdevuk/TellyHo). [Original Koda source at that commit](https://github.com/Ivorisnoob/Koda/tree/5a6176ffc1c5c3f4965b6f7d5210d3e43b659630)
+ADiOS is a modified version of **Koda 5.4** by **Ivorisnoob and contributors**, based on commit `5a6176ffc1c5c3f4965b6f7d5210d3e43b659630`. This fork adds the video-first defaults, TV interface, phone remote, account navigation and video controls. [Original Koda source at that commit](https://github.com/Ivorisnoob/Koda/tree/5a6176ffc1c5c3f4965b6f7d5210d3e43b659630)
 
 ADiOS and Koda are distributed under the GNU General Public License v3.0. Dependency licences are also available in the app’s About screen. [Licence](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
