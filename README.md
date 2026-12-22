@@ -46,17 +46,19 @@ ADiOS uses unofficial YouTube interfaces. The order of recommendations and avail
 
 ## ADiOS TV for Fire TV Stick
 
-Want to watch on a bigger screen? [ADiOS TV 1.1.1](https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-TV-1.1.1.apk) is an optional app for Android-based Fire TV Sticks. Use the Fire TV remote or [link your phone](#use-your-phone-as-a-tv-remote) to search and send videos to the TV.
+Want to watch on a bigger screen? [ADiOS TV 1.1.2](https://github.com/smartdevuk/ADiOS/releases/download/tv-v1.1.2/ADiOS-TV-1.1.2.apk) is an optional app for Android-based Fire TV Sticks. Use the Fire TV remote or [link your phone](#use-your-phone-as-a-tv-remote) to search and send videos to the TV.
 
-<a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.4.1/ADiOS-TV-1.1.1.apk"><img src="artwork/get-fire-tv.svg" width="295" alt="Download ADiOS TV 1.1.1 for Fire TV Stick"></a>
+<a href="https://github.com/smartdevuk/ADiOS/releases/download/tv-v1.1.2/ADiOS-TV-1.1.2.apk"><img src="artwork/get-fire-tv.svg" width="295" alt="Download ADiOS TV 1.1.2 for Fire TV Stick"></a>
 
-Check **Settings → My Fire TV → About** on the stick. The APK supports Fire OS 7 or later on 32-bit and 64-bit ARM. Sticks running Vega OS require a different app format.
+Check **Settings → My Fire TV → About** on the stick. The TV APK requires Fire OS 6 or later on 32-bit and 64-bit ARM. Sticks running Vega OS require a different app format.
+
+If the installer reports a package error, download the TV APK again using the link above. Check that the file is named `ADiOS-TV-1.1.2.apk` (5,447,136 bytes). The phone APK requires a newer version of Android.
 
 Open the TV APK on your stick with your usual sideloading app. You can also install it from a computer with Android platform tools. Enable ADB debugging on the stick, connect to its IP address, accept the on-screen prompt and run the install command in the directory containing the APK. [Amazon’s ADB instructions](https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device)
 
 ```sh
 adb connect FIRE_TV_IP:5555
-adb install -r ADiOS-TV-1.1.1.apk
+adb install -r ADiOS-TV-1.1.2.apk
 ```
 
 Launch **ADiOS TV** from your apps. This edition works signed out. Channels you follow and your watch history are saved on the TV. Home uses local watch history to suggest videos after you start watching.
