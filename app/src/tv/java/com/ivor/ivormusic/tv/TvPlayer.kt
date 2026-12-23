@@ -53,6 +53,16 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
     val loading by viewModel.isLoading.collectAsState()
     val buffering by viewModel.isBuffering.collectAsState()
     val error by viewModel.playbackError.collectAsState()
+    if (error != null) {
+        val advice by viewModel.recovery.connectionAdvice.collectAsState()
+        key(video.videoId, error) {
+            TvPlaybackOptions(
+                video.videoId, video.title, player.currentPosition, advice?.refusal,
+                onRetry = viewModel.recovery::retry, onExit = onExit,
+            )
+        }
+        return
+    }
     val live by viewModel.isLive.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
     val previous by viewModel.previousTransportVideo.collectAsState()
@@ -74,10 +84,9 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
         add(TvTransport.Captions)
         add(TvTransport.Settings)
     }
-    val visible = target != TvTransport.Hidden && panel == null && error == null
+    val visible = target != TvTransport.Hidden && panel == null
 
-    LaunchedEffect(panel, error, video.videoId) {
-        if (error != null) panel = null
+    LaunchedEffect(panel, video.videoId) {
         if (panel == null) focus.requestFocus()
     }
     LaunchedEffect(buttons) {
@@ -128,7 +137,6 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
 
     BackHandler {
         when {
-            error != null -> onExit()
             panel != null -> panel = panel?.parent
             visible -> {
                 scrubMs = null
@@ -144,11 +152,6 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
             code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
         val pressed = event.action == KeyEvent.ACTION_DOWN
         val first = pressed && event.repeatCount == 0
-        if (error != null) {
-            if (!select && code != KeyEvent.KEYCODE_MEDIA_PLAY && code != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) return false
-            if (first) viewModel.recovery.retry()
-            return true
-        }
         if (code == KeyEvent.KEYCODE_MENU) {
             if (first) {
                 target = TvTransport.Settings
@@ -223,7 +226,7 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
                 onClick = { target = it; activate(it) }
             )
         }
-        if (error == null && panel == null) {
+        if (panel == null) {
             CaptionOverlay(
                 cues = viewModel.captionCues.collectAsState().value,
                 embeddedCueText = viewModel.embeddedCueText.collectAsState().value,
@@ -236,18 +239,6 @@ internal fun TvPlayer(viewModel: VideoPlayerViewModel, browse: TvBrowseViewModel
             )
         }
         when {
-            error != null -> Column(
-                Modifier.align(Alignment.Center).padding(horizontal = 50.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                val advice by viewModel.recovery.connectionAdvice.collectAsState()
-                val message = if (advice == null) R.string.sh_playback_failed else R.string.conn_refused_title
-                Text(stringResource(message), color = Color.White, fontSize = 24.sp)
-                if (advice != null) Text("If this plays on your phone, choose Watch on TV in ADiOS on your phone.", color = MaterialTheme.colorScheme.primary)
-                Text(video.title, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Button(onClick = { viewModel.recovery.retry() }) { Text(stringResource(R.string.action_retry)) }
-            }
             panel != null -> key(panel) { TvPlayerPicker(viewModel, panel!!, onPanel = { panel = it }) }
             loading || buffering -> CircularProgressIndicator(Modifier.align(Alignment.Center))
         }

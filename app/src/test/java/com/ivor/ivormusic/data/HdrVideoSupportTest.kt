@@ -1,8 +1,10 @@
 package com.ivor.ivormusic.data
 
+import com.ivor.ivormusic.data.stream.vodHlsFallback
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -130,6 +132,22 @@ class HdrVideoSupportTest {
             "2160p60 HDR",
             qualities.first { it.isHdr }.displayLabel,
         )
+    }
+
+    @Test
+    fun `the TV can recover via a VOD playlist without changing the original video ladder`() {
+        val url = "https://manifest.googlevideo.com/api/manifest/hls_playlist/id/abc/master.m3u8"
+        val data = vodStreamingData().put("hlsManifestUrl", url)
+        val qualities = parseDirectVideoQualities(data, includeHdr = false)
+        val hls = requireNotNull(vodHlsFallback(qualities, data.optString("hlsManifestUrl"), isTv = true))
+        assertTrue(hls.isDASH && !hls.isLive && hls.format == "HLS")
+        assertEquals(url, hls.url)
+        assertTrue(qualities.none { it.url == url })
+        assertNull(vodHlsFallback(qualities, url, isTv = false))
+        assertNull(vodHlsFallback(qualities, "http://manifest.googlevideo.com/x", isTv = true))
+        assertNull(vodHlsFallback(qualities, "https://other.example/x", isTv = true))
+        assertNull(vodHlsFallback(listOf(hls), url, isTv = true))
+        assertNull(vodHlsFallback(listOf(hls.copy(isLive = true)), url, isTv = true))
     }
 
     @Test

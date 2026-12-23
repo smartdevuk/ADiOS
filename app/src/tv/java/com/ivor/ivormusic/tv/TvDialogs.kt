@@ -46,7 +46,7 @@ private fun TvDialog(onClose: () -> Unit, content: @Composable ColumnScope.() ->
 }
 
 @Composable
-private fun DialogChoice(
+internal fun DialogChoice(
     label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }

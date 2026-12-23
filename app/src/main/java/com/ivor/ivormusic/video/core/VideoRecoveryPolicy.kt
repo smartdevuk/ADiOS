@@ -15,12 +15,17 @@ data class VideoFailure(
     val isLocalPlayback: Boolean,
     val isBotCheckActive: Boolean,
     val queueHasNext: Boolean,
+    /** Only offered for a progressive video on a TV with a second delivery option. */
+    val hasVodHlsFallback: Boolean = false,
 )
 
 /** What to do about a [VideoFailure]. */
 enum class VideoRecoveryStep {
     /** Reload the SDR rendition at the same position. */
     FALL_BACK_TO_SDR,
+
+    /** Use the same video's on-demand HLS master at the current position. */
+    FALL_BACK_TO_HLS,
 
     /** Re-prepare in place, keeping the position. */
     RE_PREPARE,
@@ -91,16 +96,18 @@ class VideoRecoveryPolicy {
             return VideoRecoveryStep.HOLD_OFFLINE
         }
 
-        // A source failure means the URL is dead, not the video: re-resolving
-        // is the only thing that can help. Not while the bot check's verdict
-        // stands: the re-resolve would be refused on the same address, at the
-        // cost of every fallback client. The overlay's Retry still asks,
-        // because the user did.
+        // Avoid silent retries during a bot check. The overlay still lets
+        // the viewer ask for a fresh resolution.
         if (!failure.isLocalPlayback &&
             failure.isSourceError &&
             !failure.isBotCheckActive &&
             sourceBudget.tryConsume(nowMs)
         ) {
+            // Share one attempt with ordinary URL renewal. A failure of the
+            // playlist or its segments must not bounce back to progressive.
+            if (failure.httpStatus == 403 && failure.hasVodHlsFallback) {
+                return VideoRecoveryStep.FALL_BACK_TO_HLS
+            }
             return VideoRecoveryStep.RE_RESOLVE
         }
 
@@ -153,10 +160,8 @@ class VideoRecoveryPolicy {
         const val MAX_RENDERER_RETRIES = 2
 
         /**
-         * Silent re-resolve attempts before a source error reaches the UI. One
-         * is enough: the first pass already remints a rejected visitorData and
-         * fetches brand-new URLs, so a second failure means the video really is
-         * unplayable and the user should get the overlay instead of a spinner.
+         * One silent source recovery, either a TV manifest switch or a fresh
+         * resolution. A second failure belongs on the error overlay.
          */
         const val MAX_SOURCE_RETRIES = 1
 

@@ -1,5 +1,6 @@
 package com.ivor.ivormusic.data.stream
 
+import com.ivor.ivormusic.BuildConfig
 import com.ivor.ivormusic.data.VideoQuality
 import com.ivor.ivormusic.data.VideoSeekPreview
 import com.ivor.ivormusic.data.VideoStreamResolutionCache
@@ -15,6 +16,7 @@ import com.ivor.ivormusic.util.KLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.stream.AudioStream
@@ -108,7 +110,10 @@ internal class VideoStreamResolver(
                 // the stream.
                 val seekPreview =
                     runCatching { parseStoryboardSeekPreview(answer.root) }.getOrNull()
-                return@withContext VideoStreamResult(qualities, seekPreview, audioTracks)
+                return@withContext VideoStreamResult(
+                    qualities, seekPreview, audioTracks,
+                    vodHlsFallback = vodHlsFallback(qualities, answer.streamingData.optString("hlsManifestUrl")),
+                )
             }
             KLog.w(STREAM_TAG, "visionOS answered with no usable formats for $videoId")
         }
@@ -144,12 +149,10 @@ internal class VideoStreamResolver(
         // URLs hit googlevideo's progressive byte ceiling on long videos even
         // though /player succeeds, so the source starts and then dies part-way.
         try {
-            VideoStreamResult(
-                getVideoQualitiesFromInnerTube(
-                    videoId,
-                    includeHdr,
-                    newPipeBotChecked || direct.botChecked,
-                )
+            getVideoQualitiesFromInnerTube(
+                videoId,
+                includeHdr,
+                newPipeBotChecked || direct.botChecked,
             )
         } catch (e: CancellationException) {
             throw e
@@ -163,17 +166,21 @@ internal class VideoStreamResolver(
      * Resolve the full video quality ladder via InnerTube: ANDROID_VR first
      * (no PO token, unciphered URLs), IOS as fallback, with a one-shot
      * visitorData remint when the bot check flags the current token. Returns
-     * an empty list when neither client yields usable streamingData.
+     * an empty result when neither client yields usable streamingData.
      */
     private suspend fun getVideoQualitiesFromInnerTube(
         videoId: String,
         includeHdr: Boolean = false,
         newPipeBotChecked: Boolean = false,
-    ): List<VideoQuality> {
+    ): VideoStreamResult {
         val streamingData = playerSession.nativeFallback(videoId, newPipeBotChecked) {
             onResponse(videoId, it)
-        }?.streamingData ?: return emptyList()
-        return parseQualitiesFromStreamingData(streamingData, includeHdr)
+        }?.streamingData ?: return VideoStreamResult(emptyList())
+        val qualities = parseQualitiesFromStreamingData(streamingData, includeHdr)
+        return VideoStreamResult(
+            qualities,
+            vodHlsFallback = vodHlsFallback(qualities, streamingData.optString("hlsManifestUrl")),
+        )
     }
 
     private fun parseQualitiesFromStreamingData(
@@ -326,6 +333,7 @@ internal class VideoStreamResolver(
             deduplicateVideoQualityVariants(qualities),
             seekPreview,
             newPipeAudioTracks(extractedAudioStreams, hasOriginalAdaptivePair),
+            vodHlsFallback = vodHlsFallback(qualities, manifest?.takeIf { it.first == "HLS" }?.second),
         )
     }
 
@@ -368,4 +376,27 @@ internal class VideoStreamResolver(
             )
         }.sortedForMenu()
     }
+}
+
+/**
+ * Ordinary videos can have an HLS master alongside progressive URLs. Keep it
+ * with the same resolution result so a TV can switch delivery on a media 403
+ * without another player request. Live has its own manifest and timeline.
+ */
+internal fun vodHlsFallback(
+    qualities: List<VideoQuality>,
+    url: String?,
+    isTv: Boolean = BuildConfig.IS_TV,
+): VideoQuality? {
+    if (!isTv || url.isNullOrBlank() || qualities.any(VideoQuality::isLive)) return null
+    val progressive = qualities.firstOrNull { !it.isDASH } ?: return null
+    val manifest = url.toHttpUrlOrNull() ?: return null
+    if (!manifest.isHttps || !manifest.host.endsWith(".googlevideo.com")) return null
+    return VideoQuality(
+        resolution = "Auto (HLS)",
+        url = url,
+        format = "HLS",
+        isDASH = true,
+        sourceAspectRatio = progressive.sourceAspectRatio,
+    )
 }

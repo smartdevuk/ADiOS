@@ -1,5 +1,6 @@
 package com.ivor.ivormusic.video.core
 
+import com.ivor.ivormusic.video.core.VideoRecoveryStep.FALL_BACK_TO_HLS
 import com.ivor.ivormusic.video.core.VideoRecoveryStep.FALL_BACK_TO_SDR
 import com.ivor.ivormusic.video.core.VideoRecoveryStep.HOLD_OFFLINE
 import com.ivor.ivormusic.video.core.VideoRecoveryStep.RE_PREPARE
@@ -21,6 +22,28 @@ class VideoRecoveryPolicyTest {
         queueHasNext = false,
     )
     private val rendererFailure = sourceFailure.copy(isRendererError = true, isSourceError = false)
+
+    @Test
+    fun `a refused TV file tries HLS once without looping back to the refused source`() {
+        val policy = VideoRecoveryPolicy()
+        val refused = sourceFailure.copy(httpStatus = 403, hasVodHlsFallback = true)
+        assertEquals(FALL_BACK_TO_HLS, policy.next(refused, 0L))
+        policy.onReady()
+        assertEquals(SHOW_ERROR, policy.next(refused.copy(hasVodHlsFallback = false), 500L))
+        assertEquals(SHOW_ERROR, policy.next(refused, 1_000L))
+        policy.onNewVideo()
+        assertEquals(FALL_BACK_TO_HLS, policy.next(refused, 2_000L))
+    }
+
+    @Test
+    fun `HLS requires a refused progressive source and an allowed network`() {
+        val policy = VideoRecoveryPolicy()
+        val refused = sourceFailure.copy(httpStatus = 403, hasVodHlsFallback = true)
+        assertEquals(HOLD_OFFLINE, policy.next(refused.copy(networkAllowed = false), 0L))
+        assertEquals(SHOW_ERROR, policy.next(refused.copy(isBotCheckActive = true), 0L))
+        assertEquals(SHOW_ERROR, policy.next(refused.copy(isLocalPlayback = true), 0L))
+        assertEquals(RE_RESOLVE, policy.next(refused.copy(httpStatus = 503), 0L))
+    }
 
     @Test
     fun `an HDR failure falls back to SDR once a video`() {

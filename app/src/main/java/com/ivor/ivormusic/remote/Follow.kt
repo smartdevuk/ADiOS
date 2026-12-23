@@ -1,5 +1,6 @@
 package com.ivor.ivormusic.remote
 
+import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSource
@@ -14,9 +15,27 @@ internal const val BLOCK = 128 * 1024
 internal const val MAX_OFFSET = 1L shl 40
 internal data class FollowMedia(val video: MediaItem, val audio: MediaItem?, val factory: DataSource.Factory)
 internal data class FollowTarget(val endpoint: Endpoint, val pin: String, val token: String)
-internal data class Transport(val position: Long, val playing: Boolean, val speed: Float)
+internal data class Transport(
+    val position: Long,
+    val playing: Boolean,
+    val speed: Float,
+    val seekSerial: Long? = null, // absent on ADiOS 1.5
+)
 internal fun Transport.frame(session: String) = JSONObject().put("action","sync").put("session",session)
     .put("position",position).put("playing",playing).put("speed",speed.toDouble())
+    .put("seekSerial", seekSerial)
+
+// A phone can rebuffer while the TV still has playable media. Ride through
+// short stalls, but never defer an actual pause or audio focus interruption.
+internal class PlaybackIntent {
+    private var lastPlayingAt: Long? = null
+
+    fun playing(now: Long, active: Boolean, waitingForData: Boolean): Boolean {
+        if (active) lastPlayingAt = now
+        else if (!waitingForData) lastPlayingAt = null
+        return active || lastPlayingAt?.let { now - it < 900 } == true
+    }
+}
 
 // Only the current player's selected tracks can be read. The TV supplies no URI,
 // cache key, cookie or HTTP header. The pinned connection is initiated by the phone.
@@ -89,9 +108,27 @@ internal class FollowSession(
         var audio: RemoteConnection? = null
         var control: RemoteConnection? = null
         val workers = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        val volume = withContext(NonCancellable + Dispatchers.Main) { player.volume }
+        val intent = PlaybackIntent()
+        var seekSerial = 0L // read and written only on the player thread
+        val listener = object : Player.Listener {
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) {
+                if (reason == Player.DISCONTINUITY_REASON_SEEK ||
+                    reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT ||
+                    reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+                ) seekSerial++
+            }
+        }
+        var volume = 1f
         var muted = false
         try {
+            withContext(Dispatchers.Main) {
+                volume = player.volume
+                player.addListener(listener)
+            }
             fun serve(pipe: RemoteConnection, item: MediaItem) {
                 workers.launch { pipe.use { runCatching { supply(it.socket, item, media.factory) } } }
             }
@@ -105,7 +142,14 @@ internal class FollowSession(
             control = link
             while (isActive) {
                 val state = withContext(Dispatchers.Main) {
-                    Transport(player.currentPosition.coerceAtLeast(0),player.isPlaying,player.playbackParameters.speed)
+                    val waiting = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING &&
+                        player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+                    Transport(
+                        player.currentPosition.coerceAtLeast(0),
+                        intent.playing(SystemClock.elapsedRealtime(), player.isPlaying, waiting),
+                        player.playbackParameters.speed,
+                        seekSerial,
+                    )
                 }
                 val response = link.exchange(auth(state.frame(id).put("audio", audio != null)))
                 if (response.optString("status") == "ended") {
@@ -132,8 +176,9 @@ internal class FollowSession(
             video.close()
             audio?.close()
             workers.cancel()
-            if (muted) withContext(NonCancellable + Dispatchers.Main) {
-                if (player.volume == 0f) player.volume = volume
+            withContext(NonCancellable + Dispatchers.Main) {
+                player.removeListener(listener)
+                if (muted && player.volume == 0f) player.volume = volume
             }
         }
     }

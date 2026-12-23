@@ -203,6 +203,14 @@ class StreamCoreTest {
 
     // --- user agents --------------------------------------------------------
 
+    @Test fun `a TV HLS playlist and its segments can identify the issuing client in their path`() {
+        val path = "/api/manifest/hls_variant/expire/123/c/VISIONOS/file/index.m3u8"
+        assertEquals("VISIONOS", googleVideoPathClient("manifest.googlevideo.com", path))
+        assertEquals("IOS", googleVideoPathClient("rr1.googlevideo.com", "/videoplayback/c/IOS/sq/1"))
+        assertNull(googleVideoPathClient("notgooglevideo.com", path))
+        assertNull(googleVideoPathClient("rr1.googlevideo.com", "/videoplayback/itag/1"))
+    }
+
     @Test fun `a stream is fetched as the client that resolved it`() {
         val browser = "Browser/1.0"
         val url = pickAudio(streamingData("player_ok"), AudioPreference.HIGHEST)!!.url

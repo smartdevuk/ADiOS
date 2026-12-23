@@ -12,6 +12,7 @@ import com.ivor.ivormusic.data.stream.SongStreams
 import com.ivor.ivormusic.data.stream.StreamProbe
 import com.ivor.ivormusic.data.stream.VideoStreamResolver
 import com.ivor.ivormusic.data.stream.VisitorIdentity
+import com.ivor.ivormusic.data.stream.googleVideoPathClient
 import com.ivor.ivormusic.data.stream.userAgentForStreamClient
 import com.ivor.ivormusic.data.youtube.BROWSER_USER_AGENT
 import com.ivor.ivormusic.data.youtube.CaptionTracks
@@ -132,6 +133,9 @@ class YouTubeRepository(private val context: Context) {
         fun uaForPlaybackUri(uri: Uri): String {
             val client = try {
                 uri.getQueryParameter("c")
+                    ?: if (com.ivor.ivormusic.BuildConfig.IS_TV) {
+                        googleVideoPathClient(uri.host, uri.encodedPath)
+                    } else null
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

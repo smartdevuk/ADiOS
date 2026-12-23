@@ -5,6 +5,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.ui.PlayerView
+import androidx.media3.common.Player
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import com.ivor.ivormusic.remote.FollowReceiver
 import android.os.SystemClock
 import android.view.InputDevice
@@ -133,14 +137,35 @@ class TvActivity : ComponentActivity() {
                     phoneSearch = phoneSearch, onSearchHandled = { phoneSearch = null },
                     onPlay = { player.playVideo(it) }, onExit = { finish() },
                 )
-                if (linkedPlayer != null) {
+                val tv = linkedPlayer
+                if (tv != null) {
+                    // Keep the picture visible through short buffer fluctuations.
+                    var buffering by remember(tv) { mutableStateOf(tv.playbackState == Player.STATE_BUFFERING) }
+                    var spinner by remember(tv) { mutableStateOf(false) }
+                    DisposableEffect(tv) {
+                        val listener = object : Player.Listener {
+                            override fun onPlaybackStateChanged(playbackState: Int) {
+                                buffering = playbackState == Player.STATE_BUFFERING
+                            }
+                        }
+                        tv.addListener(listener)
+                        buffering = tv.playbackState == Player.STATE_BUFFERING
+                        onDispose { tv.removeListener(listener) }
+                    }
+                    LaunchedEffect(tv, buffering) {
+                        if (buffering) delay(450)
+                        spinner = buffering
+                    }
                     AndroidView(
                         factory = { ctx -> PlayerView(ctx).apply {
                             useController = false
                             keepScreenOn = true
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                         } },
-                        update = { it.player = linkedPlayer },
+                        update = {
+                            it.player = tv
+                            it.setShowBuffering(if (spinner && buffering) PlayerView.SHOW_BUFFERING_ALWAYS
+                                else PlayerView.SHOW_BUFFERING_NEVER)
+                        },
                         onRelease = { it.player = null },
                         modifier = Modifier.fillMaxSize()
                     )

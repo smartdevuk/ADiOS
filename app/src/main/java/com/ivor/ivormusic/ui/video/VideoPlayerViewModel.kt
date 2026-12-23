@@ -457,6 +457,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _currentQuality = MutableStateFlow<VideoQuality?>(null)
+    private var standbyVodHls: VideoQuality? = null
     val currentQuality: StateFlow<VideoQuality?> = _currentQuality
 
     private val notInterestedRepository =
@@ -744,6 +745,23 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             override fun fallBackToSdr(quality: VideoQuality) {
                 hdrQualityToRestoreAfterMini = null
                 reloadPreservingPosition(quality)
+            }
+
+            override val vodHlsFallback: VideoQuality?
+                get() = standbyVodHls?.takeIf {
+                    hasPlayer && !isLocalPlayback && !_isLive.value && _currentQuality.value?.isDASH == false
+                }
+
+            override fun fallBackToHls(quality: VideoQuality) {
+                val player = _exoPlayer ?: return
+                standbyVodHls = null
+                hdrQualityToRestoreAfterMini = null
+                qualityChangeListener?.let { player.removeListener(it) }
+                qualityChangeListener = null
+                // Set the position before preparing, so a late refusal cannot
+                // briefly replay the opening. Media3 retains playWhenReady.
+                loadQuality(quality, manifestStartMs = player.currentPosition.coerceAtLeast(0L))
+                publishYouTubeAudioTracks()
             }
 
             override fun rePrepare() {
@@ -1040,6 +1058,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
                     val streamResult = videoLoader.resolveStreams(video.videoId)
                     if (_currentVideo.value?.videoId != video.videoId) return@collect
                     _availableQualities.value = streamResult.qualities
+                    standbyVodHls = streamResult.vodHlsFallback
                     applyYouTubeAudioTracks(streamResult.audioTracks)
                 }
             }
@@ -1739,6 +1758,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         if (qualities.isEmpty()) return false
 
         _availableQualities.value = qualities
+        standbyVodHls = streamResult.vodHlsFallback
         // The re-signed URLs replace the old ones; a chosen dub is kept by id,
         // so a recovery from an expired URL does not drop the viewer back to
         // the original language.
@@ -2853,6 +2873,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         resetSponsorBlock()
         _availableQualities.value = emptyList()
         _currentQuality.value = null
+        standbyVodHls = null
         watchRecommendations.value = null
         _chapters.value = emptyList() // Clear previous chapters
         _seekPreview.value = null // Never show a frame from the previous video
@@ -2995,6 +3016,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
     ) {
         val qualities = result.qualities
         _availableQualities.value = qualities
+        standbyVodHls = result.vodHlsFallback
         _seekPreview.value = result.seekPreview
         // Held now, published once a quality is loaded: the menu depends on
         // that quality being a split pair.
@@ -3122,7 +3144,7 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
         return if (choices.isEmpty()) null else pickDefaultQuality(choices)
     }
 
-    private fun loadQuality(requested: VideoQuality) {
+    private fun loadQuality(requested: VideoQuality, manifestStartMs: Long? = null) {
         val quality = if (requested.isDASH && !requested.isLive && !com.ivor.ivormusic.BuildConfig.IS_TV &&
             com.ivor.ivormusic.remote.PhoneLink.get(context).state.value.following) {
             linkedRendition() ?: requested
@@ -3147,12 +3169,12 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
             }
             // Adaptive manifest - hand it to the player and let its MediaSource
             // factory build the DASH/HLS source, no merging needed.
-            _exoPlayer?.setMediaItem(
-                nowPlayingMediaItem(quality.url)
-                    .buildUpon()
-                    .setMimeType(adaptiveMimeType(quality))
-                    .build()
-            )
+            val item = nowPlayingMediaItem(quality.url)
+                .buildUpon()
+                .setMimeType(adaptiveMimeType(quality))
+                .build()
+            if (manifestStartMs == null) _exoPlayer?.setMediaItem(item)
+            else _exoPlayer?.setMediaItem(item, manifestStartMs)
         } else {
             val dataSourceFactory = streamDataSourceFactory
             // A chosen dub replaces only the audio half. Its URL carries its

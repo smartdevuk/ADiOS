@@ -544,6 +544,8 @@ data class VideoStreamResult(
      * soundtrack stay independent choices.
      */
     val audioTracks: List<YouTubeAudioTrack> = emptyList(),
+    /** Standalone TV recovery only. Never part of the default quality or download choices. */
+    val vodHlsFallback: VideoQuality? = null,
 )
 
 /** What YouTube says a soundtrack is, from the `acont` entry of its xtags. */

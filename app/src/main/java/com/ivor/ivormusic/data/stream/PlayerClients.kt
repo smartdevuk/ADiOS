@@ -138,6 +138,12 @@ internal object PlayerClients {
 internal fun userAgentForStreamUrl(url: String, browserUserAgent: String): String =
     userAgentForStreamClient(url.toHttpUrlOrNull()?.queryParameter("c"), browserUserAgent)
 
+/** HLS playlists and their media segments can carry the client in the path. */
+internal fun googleVideoPathClient(host: String?, encodedPath: String?): String? {
+    if (host?.endsWith(".googlevideo.com", ignoreCase = true) != true) return null
+    return encodedPath?.substringAfter("/c/", "")?.substringBefore('/')?.takeIf { it.isNotBlank() }
+}
+
 /** [userAgentForStreamUrl] for a caller that has already read `c=`. */
 internal fun userAgentForStreamClient(client: String?, browserUserAgent: String): String =
     when (client?.uppercase()) {

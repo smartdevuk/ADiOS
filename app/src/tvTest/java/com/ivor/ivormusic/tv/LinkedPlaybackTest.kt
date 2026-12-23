@@ -60,6 +60,62 @@ class LinkedPlaybackTest {
         assertFalse(frame.has("url") || frame.has("cookie"))
     }
 
+    @Test fun bufferingGraceDoesNotSwallowPauseOrStartPlayback() {
+        val intent = PlaybackIntent()
+        assertFalse(intent.playing(0, false, true))
+        assertTrue(intent.playing(300, true, false))
+        assertTrue(intent.playing(600, false, true))
+        assertFalse(intent.playing(1200, false, true))
+        assertTrue(intent.playing(1500, true, false))
+        assertFalse(intent.playing(1800, false, false))
+        assertFalse(intent.playing(1900, false, true))
+    }
+
+    @Test fun delayedFramesAndBufferingNeverRewindTheTv() {
+        for (serial in listOf(null, 0L)) {
+            val sync = PlaybackSync()
+            sync.next(Transport(1000, true, 1f, serial), 1000, true, 0)
+            // A delayed sample used to move the TV back two seconds.
+            val delayed = sync.next(Transport(1300, true, 1f, serial), 3300, true, 2300)
+            assertEquals(PlaybackSync.Action(false, 1f), delayed)
+            assertFalse(sync.next(Transport(1300, false, 1f, serial), 3600, true, 2600).seek)
+            assertFalse(sync.next(Transport(1300, false, 1f, serial), 3600, false, 4000).seek)
+        }
+    }
+
+    @Test fun seekSerialAppliesSmallSeeksOnceEvenDuringBuffering() {
+        val sync = PlaybackSync()
+        val start = Transport(1000, false, 1f, 0L)
+        val seek = start.copy(position = 900, seekSerial = 1)
+        assertEquals(1L, seek.frame("session").getLong("seekSerial"))
+        assertFalse(sync.next(start, 1000, true, 0).seek)
+        assertTrue(sync.next(seek, 1000, false, 300).seek)
+        assertFalse(sync.next(seek, 1000, false, 600).seek)
+        assertTrue(sync.next(seek.copy(position = 950, seekSerial = 2), 900, true, 900).seek)
+    }
+
+    @Test fun softCorrectionWaitsForPersistentDriftAndRestoresSpeed() {
+        val sync = PlaybackSync()
+        fun update(now: Long, drift: Long) =
+            sync.next(Transport(now, true, 1f, 0), now - drift, true, now)
+        assertEquals(PlaybackSync.Action(false, 1f), update(3000, -2000))
+        assertEquals(PlaybackSync.Action(false, .975f), update(4500, -2000))
+        assertEquals(PlaybackSync.Action(false, 1f), update(4800, -70))
+        assertEquals(PlaybackSync.Action(false, 1f), update(5100, 2000))
+        assertEquals(PlaybackSync.Action(false, 1.025f), update(6600, 2000))
+        assertFalse(update(7000, 5000).seek)
+        assertTrue(update(9200, 5000).seek)
+        assertFalse(update(9500, 5000).seek)
+        assertFalse(update(12000, 5000).seek)
+    }
+
+    @Test fun olderPhonesStillSeekInEitherDirection() {
+        val sync = PlaybackSync()
+        sync.next(Transport(10000, true, 1f), 10000, true, 0)
+        assertTrue(sync.next(Transport(2000, true, 1f), 10300, true, 300).seek)
+        assertTrue(sync.next(Transport(28000, true, 1f), 2300, true, 600).seek)
+    }
+
     private fun release(tag: String,vararg names: String): JSONObject {
         val assets = JSONArray()
         for (name in names) assets.put(JSONObject().put("name",name).put("size",123)

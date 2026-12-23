@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import androidx.media3.common.*
 import androidx.media3.datasource.*
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -99,9 +100,7 @@ internal class FollowReceiver(private val context: Context, private val onStart:
     private var lastEnded = ""
     private val tracks = mutableMapOf<Int, TrackPipe>()
     private var pending = ""
-    private var wasPlaying = false
-    private var lastPosition = 0L
-    private var lastSync = 0L
+    private var syncClock = PlaybackSync()
 
     private fun arm() {
         timeout?.cancel()
@@ -127,6 +126,7 @@ internal class FollowReceiver(private val context: Context, private val onStart:
         if (index == 0) {
             stop()
             session = id
+            syncClock = PlaybackSync()
         } else if (index != 1 || session != id || tracks.containsKey(index)) return false
         tracks[index] = pipe
         arm()
@@ -146,14 +146,29 @@ internal class FollowReceiver(private val context: Context, private val onStart:
         val pos = frame.optLong("position",0).coerceIn(0,604800000)
         val playing = frame.optBoolean("playing")
         val speed = frame.optDouble("speed",1.0).toFloat().let { if (it.isFinite()) it.coerceIn(.1f,8f) else 1f }
-        val now = SystemClock.elapsedRealtime()
         val current = player.value
+        val serial = if (frame.has("seekSerial")) frame.optLong("seekSerial") else null
+        val action = syncClock.next(
+            Transport(pos, playing, speed, serial),
+            current?.currentPosition ?: pos,
+            current?.playbackState == Player.STATE_READY,
+            SystemClock.elapsedRealtime(),
+        )
         if (current == null) {
             if (frame.optBoolean("audio") && 1 !in tracks) return reply("lost")
             onStart()
             val picture = source(0)
             val streams = if (1 in tracks) MergingMediaSource(true,picture,source(1)) else picture
-            val p = ExoPlayer.Builder(context).build()
+            // The adios:// items arrive over Wi-Fi, even though they look
+            // local. Reserve a few seconds before starting or resuming, and
+            // bound memory when buffering a high bitrate stream on a stick.
+            val buffer = DefaultLoadControl.Builder()
+                .setBufferDurationsMs(20_000, 50_000, 2_500, 3_500)
+                .setTargetBufferBytes(48 * 1024 * 1024)
+                .setPrioritizeTimeOverSizeThresholds(false)
+                .setBackBuffer(5_000, true)
+                .build()
+            val p = ExoPlayer.Builder(context).setLoadControl(buffer).build()
             player.value = p
             p.setAudioAttributes(AudioAttributes.DEFAULT,true)
             p.setMediaSource(streams,pos)
@@ -162,18 +177,10 @@ internal class FollowReceiver(private val context: Context, private val onStart:
             p.playWhenReady = playing
         } else {
             if (current.playerError != null) { stop(); return reply("error") }
-            val expected = lastPosition + if (wasPlaying) ((now - lastSync) * speed).toLong() else 0L
-            val jump = kotlin.math.abs(pos - expected) > 900
-            val drift = kotlin.math.abs(pos - current.currentPosition)
-            // Don't repeatedly restart a seek while the decoder is buffering.
-            if (jump || (current.playbackState != Player.STATE_BUFFERING &&
-                    drift > (if (playing) 1450 else 250))) current.seekTo(pos)
-            if (current.playbackParameters.speed != speed) current.setPlaybackSpeed(speed)
+            if (action.seek) current.seekTo(pos)
+            if (current.playbackParameters.speed != action.speed) current.setPlaybackSpeed(action.speed)
             if (playing != current.playWhenReady) current.playWhenReady = playing
         }
-        lastSync = now
-        lastPosition = pos
-        wasPlaying = playing
         arm()
         val key = pending
         pending = ""

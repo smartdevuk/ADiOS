@@ -39,6 +39,8 @@ interface VideoRecoveryHost {
     /** The SDR rendition to fall back to, when an HDR one is playing. */
     fun sdrFallback(): VideoQuality?
     fun fallBackToSdr(quality: VideoQuality)
+    val vodHlsFallback: VideoQuality?
+    fun fallBackToHls(quality: VideoQuality)
     fun rePrepare()
     fun pause()
     fun setLoading(loading: Boolean)
@@ -100,18 +102,25 @@ class VideoRecovery(
     fun onPlayerError(error: PlaybackException) {
         val sourceError = isRecoverableSourceError(error)
         val sdrFallback = host.sdrFallback()
+        val hlsFallback = host.vodHlsFallback
+        val status = httpResponseCode(error)
         val queue = host.queue
         val failure = VideoFailure(
             isRendererError = isTransientRendererError(error),
             isSourceError = sourceError,
-            httpStatus = httpResponseCode(error),
+            httpStatus = status,
             hasSdrFallback = sdrFallback != null,
-            networkAllowed = !sourceError || networkPlaybackAllowed(),
+            hasVodHlsFallback = hlsFallback != null,
+            networkAllowed = !sourceError || networkPlaybackAllowed(status),
             isLocalPlayback = host.isLocalPlayback,
             isBotCheckActive = YouTubeRepository.isBotCheckVerdictActive(),
             queueHasNext = queue?.hasNext == true,
         )
         when (policy.next(failure, SystemClock.elapsedRealtime())) {
+            VideoRecoveryStep.FALL_BACK_TO_HLS -> {
+                KLog.w(TAG, "Progressive video refused, trying its on-demand HLS playlist")
+                host.fallBackToHls(checkNotNull(hlsFallback))
+            }
             VideoRecoveryStep.FALL_BACK_TO_SDR -> {
                 val sdr = sdrFallback ?: return
                 KLog.w(TAG, "HDR failed; falling back to ${sdr.displayLabel}", error)
@@ -264,14 +273,17 @@ class VideoRecovery(
         if (_connectionAdvice.value != null) retry()
     }
 
-    private fun networkPlaybackAllowed(): Boolean {
+    private fun networkPlaybackAllowed(status: Int?): Boolean {
         if (ThemePreferences.isLocalOnly(context)) return false
         val connectivity = context.getSystemService(Context.CONNECTIVITY_SERVICE)
             as? ConnectivityManager ?: return false
         val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
             ?: return false
-        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        if (!capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+        // Some TV networks cannot complete Android's validation check. A
+        // media 403 is already an HTTP response from the active connection.
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ||
+            (com.ivor.ivormusic.BuildConfig.IS_TV && status == 403)
     }
 
     private companion object {
