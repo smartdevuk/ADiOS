@@ -3,18 +3,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.5.1/ADiOS-1.5.1-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.5.1 for Android phones"></a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.6/ADiOS-1.6-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.6 for Android phones"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.5.1/ADiOS-1.5.1-arm64.apk">Phone APK 1.5.1</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.6/ADiOS-1.6-arm64.apk">Phone APK 1.6</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
 </p>
 
 **ADiOS is a YouTube player for Android phones.** Pinch to zoom in on small text, drag the timeline to find a chapter by name or tap Previous to play the last song again. You can watch without signing in.
 
 ## Install on your phone
 
-1. [Download ADiOS 1.5.1](https://github.com/smartdevuk/ADiOS/releases/download/v1.5.1/ADiOS-1.5.1-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
+1. [Download ADiOS 1.6](https://github.com/smartdevuk/ADiOS/releases/download/v1.6/ADiOS-1.6-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
 2. Open the APK. If Android asks, give your browser or file manager permission to install the app.
 3. Tap **Install** or **Update**. If you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0, install over it to keep your watch history, downloads and settings.
 
@@ -84,19 +84,25 @@ When YouTube refuses the normal stream with HTTP 403, ADiOS TV tries the same vi
 
 ## Watch on TV from your phone
 
-Install **ADiOS 1.5.1** on your phone and **ADiOS TV 1.2.1** on your Fire TV Stick. Keep ADiOS TV open. Both devices must be on the same trusted home network and able to reach each other over local IPv4. Guest Wi-Fi may isolate devices.
+With **ADiOS 1.6** on your phone, tap the TV icon on Video Home to open **Where to watch**. Choose a saved TV or **This phone**. Switching screens keeps your pairings. The TV you had saved before updating is already in the list.
 
-1. On the TV, press Left from the first column and choose **Link phone**.
-2. Tap the TV icon at the top of Video Home on the phone. Choose the TV or type its address. Enter the six-digit code on the TV and tap **Link TV**. Codes expire after two minutes.
-3. If the devices are already paired, tap the TV icon and **Watch on TV**. No new code is needed.
-4. Browse on your phone as usual. Open a video, pause, resume, seek, change speed or skip to another video. The TV follows the phone. Audio moves to the TV once it is ready.
-5. Tap the TV icon and **Unlink from TV** to keep watching locally. The devices remember the pairing, so you can reconnect later.
+### Add a TV once
+
+1. Open **ADiOS TV 1.2.1** on the Fire TV Stick. On the TV, press Left from the first column and choose **Link phone**.
+2. On the phone, tap the TV icon and choose **Link TV** or **Add another TV**. Select the TV or enter the address it shows. Give it a name such as **Living room** or **Bedroom**.
+3. Enter the six-digit code shown on the TV and tap **Link TV** within two minutes. Repeat for each additional TV.
+
+### Switch rooms
+
+Open ADiOS TV on the screen you want to watch. Tap the TV icon on the phone and select the room. If the new TV cannot be reached, your current screen stays selected. Pause, resume, seek or choose another video on your phone as usual. Audio moves to the TV once it is ready. To return to local playback, select **This phone** or press Back on the TV during linked playback.
+
+Tap **⋮** next to a TV to rename it, use its remote controls or forget just that TV. **Forget TV** removes its pairing from the phone. To start over with a new code, choose **Link phone → Unlink phone** on that TV.
+
+Both devices need to be on the same trusted home network and able to reach each other over local IPv4. Guest Wi-Fi may isolate devices. If a TV changes address, open **Where to watch** to rediscover it. If discovery is unavailable, use **⋮ → Change TV address** and enter the address shown under **Link phone**. ADiOS verifies the saved TV before accepting the new address.
 
 The phone supplies the selected video and audio to the TV over the paired, encrypted local connection. The TV does not need a second YouTube session for that video. The link shares neither the phone screen nor account cookies. Phone playback must be working first. A video that YouTube refuses on the phone cannot be relayed. Live broadcasts, manifest-only streams, the dedicated Shorts player and local files are outside linked playback.
 
-The TV buffers about 2.5 seconds of media before starting and aims for 3.5 seconds after a stall. It corrects small timing differences gradually. Delayed phone updates no longer trigger a backward seek. Install both updates so the phone can flag deliberate seeks.
-
-Press Back on the TV during linked playback to disconnect. When disconnected, **Remote and pairing options** on the phone offers the direction pad, search and **Forget TV**. To pair a different phone, choose **Link phone → Unlink phone** on the TV. If the TV changes address, reopen the phone’s TV panel to rediscover it.
+The TV buffers about 2.5 seconds of media before starting and aims for 3.5 seconds after a stall. It corrects small timing differences gradually. Delayed phone updates no longer trigger a backward seek.
 
 ## App updates
 

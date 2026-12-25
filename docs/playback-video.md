@@ -1,5 +1,7 @@
 # Video playback (`ui/video/VideoPlayerViewModel.kt`), SponsorBlock, live, Shorts
 
+**Saved TV selection.** Phone 1.6 reads the original single pairing and writes a collection keyed by pinned TV certificate on the next change. Only names, addresses and credentials persist in the private no-backup file. The selected playback destination lasts for the current process. PhoneLink verifies the selected TV with an authenticated ping before replacing the active target. Selecting This phone cancels an outstanding switch. A late disconnect from the previous session cannot clear the new selection. SavedTvsTest covers migration, switching, address changes and per-TV removal.
+
 **Linked TV playback.** Phone 1.5.1 marks explicit seeks in sync frames. TV 1.2.1 reads that counter when present and infers jumps for older phones. Short phone-side stalls can use the TV buffer. Ordinary drift adjusts speed by up to 2.5 percent after it persists. Only sustained lag over 4.5 seconds can trigger an automatic forward seek. A genuine user pause takes effect on the next frame. Standalone TV playback errors offer the official IFrame player or an external YouTube watch link only when selected by the viewer.
 
 Reference detail moved out of `CLAUDE.md` so it loads only when needed. `CLAUDE.md` keeps the summary, the invariants and the silent-failure index; this file keeps the reasoning and the scars. Markers (`[verified]`, `[scar]`, `[judgement]`, `[drifts]`) mean what `CLAUDE.md` says they mean. If a change contradicts a sentence here, fix the sentence in the same commit.
