@@ -1,6 +1,7 @@
 package com.ivor.ivormusic.ui.video
 
 import android.view.KeyEvent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -30,7 +32,9 @@ import androidx.compose.material.icons.rounded.Forward10
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material.icons.rounded.Search
@@ -40,6 +44,8 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,7 +57,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +87,7 @@ import com.ivor.ivormusic.R
 import com.ivor.ivormusic.data.VideoItem
 import com.ivor.ivormusic.remote.PhoneLink
 import com.ivor.ivormusic.remote.PhoneLinkState
+import com.ivor.ivormusic.remote.SavedTv
 import com.ivor.ivormusic.remote.youtubeId
 import com.ivor.ivormusic.ui.components.AdaptiveModalSheet
 import com.ivor.ivormusic.ui.theme.LocalAdiosPalette
@@ -86,7 +95,7 @@ import com.ivor.ivormusic.util.rememberKodaHaptics
 
 internal fun VideoItem.canSendToTv(): Boolean = !BuildConfig.IS_TV && videoId.matches(youtubeId)
 
-/** A single remote for Home, the watch page and the video card menu. */
+/** A single output chooser for Home, the watch page and the video card menu. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun PhoneRemoteSheet(
@@ -101,7 +110,34 @@ internal fun PhoneRemoteSheet(
     val activity = androidx.activity.compose.LocalActivity.current as? androidx.activity.ComponentActivity
     val controller = player ?: if (activity != null) androidx.lifecycle.viewmodel.compose.viewModel<VideoPlayerViewModel>(activity)
         else androidx.lifecycle.viewmodel.compose.viewModel<VideoPlayerViewModel>()
-    var advanced by rememberSaveable { mutableStateOf(false) }
+    var pairing by rememberSaveable { mutableStateOf(false) }
+    var remoteId by rememberSaveable { mutableStateOf<String?>(null) }
+    val remote = state.savedTvs.firstOrNull { it.identity == remoteId }
+    val subpage = pairing || remote != null
+
+    fun devices() {
+        pairing = false
+        remoteId = null
+        if (!state.busy) link.feedback("")
+    }
+
+    fun playSelection() {
+        if (video != null && controller.currentVideo.value?.videoId != video.videoId) {
+            controller.playVideo(video)
+        }
+        onDismiss()
+    }
+
+    // Never start a video or close a freshly opened sheet on a previous connection.
+    // Keep the chooser open on failure so the viewer can select another screen.
+    var pendingEvent by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(state.connectionEvent) {
+        val before = pendingEvent ?: return@LaunchedEffect
+        if (state.connectionEvent > before && state.following) {
+            pendingEvent = null
+            playSelection()
+        }
+    }
     DisposableEffect(link) {
         link.discover()
         onDispose { link.stopDiscovery() }
@@ -113,112 +149,265 @@ internal fun PhoneRemoteSheet(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
+        BackHandler(enabled = subpage) { devices() }
         Column(
             modifier = Modifier.align(Alignment.CenterHorizontally).widthIn(max = 420.dp)
-                .fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
+                .fillMaxWidth().imePadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (LocalAdiosPalette.current) AdiosMark()
+                if (subpage) {
+                    IconButton(onClick = ::devices) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back))
+                    }
+                } else if (LocalAdiosPalette.current) AdiosMark()
                 else Icon(Icons.Rounded.Tv, null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.remote_title),
+                        when {
+                            pairing -> stringResource(R.string.remote_link)
+                            remote != null -> remote.name
+                            else -> stringResource(R.string.tv_choose_output)
+                        },
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    if (state.linked) {
-                        val tv = state.devices.firstOrNull { it.address == state.address }
+                    val subtitle = if (remote != null) remote.address else video?.title
+                    if (!subtitle.isNullOrBlank()) {
                         Text(
-                            stringResource(R.string.remote_linked, tv?.name ?: state.address),
+                            subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-                if (state.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                if (!state.loaded || state.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, stringResource(R.string.cd_close))
                 }
             }
-            if (state.message.isNotBlank()) {
-                Text(
-                    state.message,
-                    modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (state.linked) {
-                Text(if (state.following)
-                    "Use the normal phone player. Open a video, pause, skip or seek and the TV follows. Keep ADiOS TV open."
-                    else "Watch on the TV using your phone’s video player. Both devices need to stay on the same Wi-Fi.")
-                if (video != null && controller.currentVideo.value?.videoId != video.videoId) {
-                    SendVideo(video, true, state.busy) {
-                        controller.playVideo(video)
-                        link.follow()
-                        onDismiss()
+            if (state.loaded) key(pairing, remote?.identity) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (state.message.isNotBlank()) {
+                        Text(
+                            state.message,
+                            modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    when {
+                        pairing -> PairingForm(state) { address, code, name ->
+                            pendingEvent = state.connectionEvent
+                            link.pair(address, code, name)
+                        }
+                        remote != null -> RemoteControls(link, remote.identity, state.busy)
+                        else -> {
+                            OutputRow(
+                                icon = Icons.Rounded.PhoneAndroid,
+                                title = stringResource(R.string.tv_this_phone),
+                                subtitle = if (state.following) stringResource(R.string.tv_stop_following) else null,
+                                selected = !state.following,
+                                enabled = true,
+                                onClick = {
+                                    pendingEvent = null
+                                    link.stopFollowing()
+                                    playSelection()
+                                },
+                            )
+                            state.savedTvs.forEach { tv ->
+                                key(tv.identity) {
+                                    val current = state.followingId == tv.identity
+                                    OutputRow(
+                                        icon = Icons.Rounded.Tv,
+                                        title = tv.name,
+                                        subtitle = stringResource(
+                                            if (tv.nearby) R.string.tv_nearby_detail else R.string.tv_saved_detail,
+                                            tv.address,
+                                        ),
+                                        selected = current,
+                                        enabled = !state.busy,
+                                        onClick = {
+                                            if (current) playSelection() else {
+                                                pendingEvent = state.connectionEvent
+                                                link.follow(tv.identity)
+                                            }
+                                        },
+                                    ) {
+                                        TvOptions(link, tv, state.busy) {
+                                            link.feedback("")
+                                            remoteId = tv.identity
+                                        }
+                                    }
+                                }
+                            }
+                            FilledTonalButton(
+                                onClick = { link.feedback(""); pairing = true },
+                                enabled = !state.busy,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Rounded.Add, null, Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(if (state.savedTvs.isEmpty()) R.string.remote_link else R.string.tv_add_another))
+                            }
+                            if (!state.following && state.savedTvs.isNotEmpty() && state.message.isBlank()) {
+                                Text(
+                                    stringResource(R.string.tv_choose_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
-                Button(onClick = {
-                    if (state.following) link.stopFollowing() else link.follow()
-                    onDismiss()
-                }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (state.following) "Unlink from TV" else "Watch on TV")
-                }
-                if (state.following) {
-                    FilledTonalButton(onClick = onDismiss) { Text("Browse videos") }
-                } else {
-                    TextButton(onClick = { advanced = !advanced }) { Text("Remote and pairing options") }
-                    if (advanced) RemoteControls(link, state.busy)
-                }
-            } else {
-                PairingForm(state) { address, code -> link.pair(address, code) }
             }
         }
     }
 }
 
 @Composable
-private fun SendVideo(video: VideoItem, linked: Boolean, busy: Boolean, onClick: () -> Unit) {
+private fun OutputRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    options: (@Composable () -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
-        enabled = linked && !busy,
+        enabled = enabled,
+        modifier = Modifier.semantics { this.selected = selected },
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = if (options == null) 16.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                Icons.Rounded.PlayArrow, null,
-                tint = if (LocalAdiosPalette.current) MaterialTheme.colorScheme.tertiary
-                    else MaterialTheme.colorScheme.onPrimaryContainer
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(if (linked) R.string.remote_send else R.string.remote_pending),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(video.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Icon(icon, null)
+            Column(Modifier.weight(1f).padding(vertical = 14.dp)) {
+                Text(title, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                        color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                }
             }
+            if (selected) Icon(Icons.Rounded.Check, null)
+            options?.invoke()
         }
     }
 }
 
+private const val TV_NAME_LIMIT = 40
+
 @Composable
-private fun PairingForm(state: PhoneLinkState, pair: (String, String) -> Unit) {
+private fun TvOptions(link: PhoneLink, tv: SavedTv, busy: Boolean, onRemote: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    var editAddress by rememberSaveable { mutableStateOf(false) }
+    var rename by rememberSaveable { mutableStateOf(false) }
+    var forget by rememberSaveable { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, enabled = !busy) {
+            Icon(Icons.Rounded.MoreVert, stringResource(R.string.tv_options_for, tv.name))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_rename)) },
+                onClick = { open = false; rename = true },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tv_remote_controls)) },
+                onClick = { open = false; onRemote() },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.tv_change_address)) },
+                onClick = { open = false; editAddress = true },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.remote_forget), color = MaterialTheme.colorScheme.error) },
+                onClick = { open = false; forget = true },
+            )
+        }
+    }
+    if (rename || editAddress) {
+        var value by rememberSaveable { mutableStateOf(if (editAddress) tv.address else tv.name) }
+        fun dismiss() {
+            editAddress = false
+            rename = false
+        }
+        fun save() {
+            if (!busy && value.isNotBlank()) {
+                if (editAddress) link.changeAddress(tv.identity, value.trim())
+                else link.rename(tv.identity, value.trim())
+                dismiss()
+            }
+        }
+        AlertDialog(
+            onDismissRequest = ::dismiss,
+            title = { Text(stringResource(if (editAddress) R.string.tv_change_address else R.string.action_rename)) },
+            text = {
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it.take(if (editAddress) 128 else TV_NAME_LIMIT) },
+                    label = { Text(stringResource(if (editAddress) R.string.remote_address else R.string.tv_name)) },
+                    supportingText = { Text(if (editAddress) stringResource(R.string.tv_address_help, tv.name) else tv.address) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (editAddress) KeyboardType.Uri else KeyboardType.Text,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = ::save, enabled = !busy && value.isNotBlank()) {
+                    Text(stringResource(if (editAddress) R.string.tv_verify_save else R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = ::dismiss) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+    if (forget) {
+        AlertDialog(
+            onDismissRequest = { forget = false },
+            title = { Text(stringResource(R.string.tv_forget_named, tv.name)) },
+            text = { Text(stringResource(R.string.remote_forget_info)) },
+            confirmButton = {
+                TextButton(onClick = { forget = false; link.forget(tv.identity) }, enabled = !busy) {
+                    Text(stringResource(R.string.remote_forget), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { forget = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PairingForm(state: PhoneLinkState, pair: (String, String, String) -> Unit) {
+    val newTvs = state.devices.filter { tv -> state.savedTvs.none { it.identity == tv.identity } }
     var chosenAddress by rememberSaveable { mutableStateOf<String?>(null) }
-    val address = chosenAddress ?: state.devices.singleOrNull()?.address.orEmpty()
+    var name by rememberSaveable { mutableStateOf("") }
+    val address = chosenAddress ?: newTvs.singleOrNull()?.address.orEmpty()
     // Never persist a pairing code or reuse it for another TV.
     var code by remember(address) { mutableStateOf("") }
     val focus = LocalFocusManager.current
@@ -226,7 +415,7 @@ private fun PairingForm(state: PhoneLinkState, pair: (String, String) -> Unit) {
     fun submit() {
         if (ready) {
             focus.clearFocus()
-            pair(address.trim(), code)
+            pair(address.trim(), code, name.trim())
         }
     }
 
@@ -235,29 +424,15 @@ private fun PairingForm(state: PhoneLinkState, pair: (String, String) -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-    state.devices.forEach { tv ->
-        val selected = address == tv.address
-        Surface(
-            onClick = { chosenAddress = tv.address },
+    newTvs.forEach { tv ->
+        OutputRow(
+            icon = Icons.Rounded.Tv,
+            title = tv.name,
+            subtitle = tv.address,
+            selected = address == tv.address,
             enabled = !state.busy,
-            modifier = Modifier.semantics { this.selected = selected },
-            shape = RoundedCornerShape(18.dp),
-            color = if (selected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHigh
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(Icons.Rounded.Tv, null)
-                Column(Modifier.weight(1f)) {
-                    Text(tv.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                    Text(tv.address, style = MaterialTheme.typography.bodySmall)
-                }
-                if (selected) Icon(Icons.Rounded.Check, null)
-            }
-        }
+            onClick = { chosenAddress = tv.address },
+        )
     }
     OutlinedTextField(
         value = address,
@@ -269,6 +444,20 @@ private fun PairingForm(state: PhoneLinkState, pair: (String, String) -> Unit) {
         shape = RoundedCornerShape(16.dp),
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
+    )
+    OutlinedTextField(
+        value = name,
+        onValueChange = {
+            if (address.isNotBlank()) chosenAddress = address
+            name = it.take(TV_NAME_LIMIT)
+        },
+        enabled = !state.busy,
+        label = { Text(stringResource(R.string.tv_name_optional)) },
+        placeholder = { Text(stringResource(R.string.tv_name_example)) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     )
     OutlinedTextField(
         value = code,
@@ -290,21 +479,20 @@ private fun PairingForm(state: PhoneLinkState, pair: (String, String) -> Unit) {
 }
 
 @Composable
-private fun RemoteControls(link: PhoneLink, busy: Boolean) {
+private fun RemoteControls(link: PhoneLink, identity: String, busy: Boolean) {
     val haptics = rememberKodaHaptics()
     val focus = LocalFocusManager.current
     var query by rememberSaveable { mutableStateOf("") }
-    var confirmForget by rememberSaveable { mutableStateOf(false) }
 
     fun key(code: Int) {
         focus.clearFocus()
         haptics.subtle()
-        link.key(code)
+        link.key(identity, code)
     }
     fun search() {
         if (query.isNotBlank() && !busy) {
             focus.clearFocus()
-            link.search(query.trim())
+            link.search(identity, query.trim())
         }
     }
 
@@ -345,30 +533,8 @@ private fun RemoteControls(link: PhoneLink, busy: Boolean) {
     }
 
     PlaybackKeys(::key)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(onClick = { link.reconnect() }, enabled = !busy) {
-            Text(stringResource(R.string.remote_test))
-        }
-        TextButton(onClick = { confirmForget = true }, enabled = !busy) {
-            Text(stringResource(R.string.remote_forget), color = MaterialTheme.colorScheme.error)
-        }
-    }
-    if (confirmForget) {
-        AlertDialog(
-            onDismissRequest = { confirmForget = false },
-            title = { Text(stringResource(R.string.remote_forget_prompt)) },
-            text = { Text(stringResource(R.string.remote_forget_info)) },
-            confirmButton = {
-                TextButton(onClick = { link.forget() }) {
-                    Text(stringResource(R.string.remote_forget), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmForget = false }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            }
-        )
+    TextButton(onClick = { link.reconnect(identity) }, enabled = !busy) {
+        Text(stringResource(R.string.remote_test))
     }
 }
 

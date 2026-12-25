@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tv_choose_output">Where to watch</string>
+    <string name="tv_this_phone">This phone</string>
+    <string name="tv_stop_following">Stop watching on TV</string>
+    <string name="tv_choose_hint">Open ADiOS TV on the same Wi-Fi to watch on a saved TV.</string>
+    <string name="tv_add_another">Add another TV</string>
+    <string name="tv_nearby_detail">Nearby · %1$s</string>
+    <string name="tv_saved_detail">Saved · %1$s</string>
+    <string name="tv_options_for">Options for %1$s</string>
+    <string name="tv_remote_controls">Remote controls</string>
+    <string name="tv_name_optional">TV name (optional)</string>
+    <string name="tv_name_example">Living room</string>
+    <string name="tv_name">TV name</string>
+    <string name="tv_forget_named">Forget “%1$s”?</string>
+    <string name="tv_change_address">Change TV address</string>
+    <string name="tv_address_help">Enter the address on the Link phone screen of %1$s. ADiOS checks the TV before saving.</string>
+    <string name="tv_verify_save">Verify and save</string>
+</resources>

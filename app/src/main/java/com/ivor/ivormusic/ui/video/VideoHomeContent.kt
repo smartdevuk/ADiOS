@@ -828,7 +828,7 @@ internal fun VideoTopBarSection(
                     modifier = Modifier.size(44.dp)
                 ) {
                     Icon(
-                        Icons.Rounded.Tv, if (tv.following) "Unlink from TV" else stringResource(R.string.remote_title), Modifier.size(22.dp),
+                        Icons.Rounded.Tv, stringResource(R.string.tv_choose_output), Modifier.size(22.dp),
                         tint = if (tv.following) colors.tertiary else if (branded) colors.primary else iconColor
                     )
                 }

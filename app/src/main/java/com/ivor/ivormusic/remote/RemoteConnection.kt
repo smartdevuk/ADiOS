@@ -11,10 +11,16 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.X509TrustManager
 import javax.security.auth.x500.X500Principal
 
-/** First use requires the short-lived code on the TV. Pin its certificate on success. */
-internal class RemoteConnection(val endpoint: Endpoint, pin: String?, advertised: String? = null) : Closeable {
-    internal val socket: SSLSocket
+internal interface TvChannel : Closeable {
+    val endpoint: Endpoint
     val identity: String
+    fun exchange(request: JSONObject): JSONObject
+}
+
+/** First use requires the short-lived code on the TV. Pin its certificate on success. */
+internal class RemoteConnection(override val endpoint: Endpoint, pin: String?, advertised: String? = null) : TvChannel {
+    internal val socket: SSLSocket
+    override val identity: String
 
     init {
         val trust = object : X509TrustManager {
@@ -50,7 +56,7 @@ internal class RemoteConnection(val endpoint: Endpoint, pin: String?, advertised
         }
     }
 
-    fun exchange(request: JSONObject): JSONObject {
+    override fun exchange(request: JSONObject): JSONObject {
         socket.sendFrame(request)
         return socket.readFrame()
     }

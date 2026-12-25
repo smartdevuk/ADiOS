@@ -1014,16 +1014,18 @@ class VideoPlayerViewModel(application: android.app.Application) : AndroidViewMo
                     link.feedback("Connecting to TV…")
                     try {
                         com.ivor.ivormusic.remote.FollowSession(target, source, active) { msg ->
-                            if (msg == "Disconnected on TV") link.stopFollowing(msg) else link.feedback(msg)
+                            if (msg == "Disconnected on TV") link.ended(target, msg)
+                            else if (link.target.value === target) link.feedback(msg)
                         }.run()
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         if (isActive) {
                             val message = if (e is IllegalStateException) "Update ADiOS TV to use linked playback."
-                                else "TV disconnected. Open ADiOS TV and link again."
-                            link.stopFollowing(message)
-                            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                                else "TV disconnected. Open ADiOS TV and select it again."
+                            if (link.ended(target, message)) {
+                                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
                 }

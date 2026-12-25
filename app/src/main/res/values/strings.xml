@@ -2842,5 +2842,5 @@
     <string name="remote_test">Test connection</string>
     <string name="remote_forget">Forget TV</string>
     <string name="remote_forget_prompt">Forget this TV?</string>
-    <string name="remote_forget_info">You will need a new code to control this TV again.</string>
+    <string name="remote_forget_info">To add it again, choose Link phone → Unlink phone on that TV and use the new code. Your other TVs stay saved.</string>
 </resources>
