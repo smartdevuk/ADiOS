@@ -25,7 +25,7 @@ internal class YouTubeAccount(
         val session = sessionManager.captureSession() ?: return@withContext
 
         try {
-            val jsonResponse = musicApi.fetchInternalApi("account/account_menu")
+            val jsonResponse = musicApi.accountMenu(session)
 
             if (jsonResponse.isEmpty()) {
                 KLog.w(YOUTUBE_TAG, "fetchAccountInfo: empty response from account/account_menu")

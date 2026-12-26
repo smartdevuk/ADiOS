@@ -45,8 +45,8 @@ data class Profile(
     val datasyncId: String? = null,
     val addedAt: Long = System.currentTimeMillis(),
     /**
-     * True once YouTube answered this profile's authenticated call as
-     * anonymous. Per-profile on purpose: a single global flag would badge the
+     * True after the account check confirms YouTube rejected this session.
+     * Per-profile on purpose: a single global flag would badge the
      * wrong row the moment there is more than one account.
      */
     val expired: Boolean = false,
@@ -132,7 +132,7 @@ class ProfileManager(context: Context) {
         val profile = active()
         if (profile.isLocal) return@synchronized null
         cookiesFor(profile.id)?.let {
-            YouTubeSession(profile.id, prefs.getLong(keyGeneration(profile.id), 0L), it, profile.pageId)
+            YouTubeSession(profile.id, prefs.getLong(keyGeneration(profile.id), 0L), it, profile.pageId, accepted[profile.id] ?: 0L)
         }
     }
 
@@ -147,7 +147,7 @@ class ProfileManager(context: Context) {
             val profile = get(session.profileId) ?: return@synchronized null
             if (profile.isLocal || (requireActive && active().id != profile.id)) return@synchronized null
             if (prefs.getLong(keyGeneration(profile.id), 0L) != session.generation) return@synchronized null
-            cookiesFor(profile.id)?.let { session.copy(cookies = it, pageId = profile.pageId) }
+            cookiesFor(profile.id)?.let { session.copy(cookies = it, pageId = profile.pageId, acceptedRevision = accepted[profile.id] ?: 0L) }
         }
 
     /** Fold rotated cookies into the profile that sent the request. */
@@ -160,7 +160,12 @@ class ProfileManager(context: Context) {
     }
 
     internal fun noteSessionExpired(session: YouTubeSession, expired: Boolean): Boolean = synchronized(LOCK) {
-        if (currentSession(session, requireActive = false) == null) return@synchronized false
+        val live = currentSession(session, requireActive = false) ?: return@synchronized false
+        // A delayed rejection cannot undo a newer successful read or a rotation.
+        if (expired && (live.cookies != session.cookies || live.acceptedRevision != session.acceptedRevision)) {
+            return@synchronized false
+        }
+        if (!expired) accepted[session.profileId] = live.acceptedRevision + 1
         setExpired(session.profileId, expired)
         active().id == session.profileId
     }
@@ -313,15 +318,16 @@ class ProfileManager(context: Context) {
      * [beforePublish] is passed to [setActive] when that fallback happens.
      */
     fun remove(id: String, beforePublish: (() -> Unit)? = null): Boolean {
-        val list = sharedProfiles!!.value
-        if (list.size <= 1) return false
-        val target = list.firstOrNull { it.id == id } ?: return false
-        prefs.edit().remove(keyCookies(id)).apply()
-        val next = list.filterNot { it.id == id }
-        saveProfiles(next)
-        if (sharedActiveId!!.value == target.id) {
-            setActive(next.first().id, beforePublish = beforePublish)
+        val fallback = synchronized(LOCK) {
+            val list = sharedProfiles!!.value
+            if (list.size <= 1 || list.none { it.id == id }) return false
+            forgetLogin(id)
+            val next = list.filterNot { it.id == id }
+            saveProfiles(next)
+            next.first().id.takeIf { sharedActiveId!!.value == id }
         }
+        // Keep the store reset and flow observers outside the credential lock.
+        if (fallback != null) setActive(fallback, beforePublish = beforePublish)
         return true
     }
 
@@ -336,9 +342,9 @@ class ProfileManager(context: Context) {
      * account was disconnected would be the app throwing away work it never
      * needed an account for.
      */
-    fun replaceWithFreshLocal(id: String) {
+    fun replaceWithFreshLocal(id: String): Unit = synchronized(LOCK) {
         val current = get(id) ?: return
-        prefs.edit().remove(keyCookies(id)).apply()
+        forgetLogin(id)
         upsert(
             current.copy(
                 kind = ProfileKind.LOCAL,
@@ -350,6 +356,15 @@ class ProfileManager(context: Context) {
                 pageId = null
             )
         )
+    }
+
+    // Serialise deliberate sign-out with cookie rotation and identity updates.
+    private fun forgetLogin(id: String) {
+        accepted.remove(id)
+        val editor = prefs.edit().remove(keyCookies(id))
+            .putLong(keyGeneration(id), prefs.getLong(keyGeneration(id), 0L) + 1)
+        if (prefs.getString(KEY_MIGRATED_LEGACY_ID, null) == id) editor.remove(LEGACY_KEY_COOKIES)
+        editor.commit()
     }
 
     /**
@@ -577,50 +592,13 @@ class ProfileManager(context: Context) {
         @Volatile
         private var prefsInstance: android.content.SharedPreferences? = null
 
-        /**
-         * The one encrypted store, shared by every ProfileManager and
-         * SessionManager in the process. Carries the same keystore-corruption
-         * recovery SessionManager has always done, since it is the same file.
-         */
+        /** Keep a single store for the whole process, even if this launch has to run in memory. */
         fun sharedPrefs(context: Context): android.content.SharedPreferences {
             prefsInstance?.let { return it }
             return synchronized(LOCK) {
-                prefsInstance ?: run {
-                    val app = context.applicationContext
-                    val created = try {
-                        buildPrefs(app)
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        KLog.e(TAG, "EncryptedSharedPreferences corrupted, resetting", e)
-                        try {
-                            // The preference ciphertext and its device-bound
-                            // key are one unit. Delete both synchronously before
-                            // rebuilding; clear().apply() followed by raw file
-                            // deletion races its own asynchronous disk write.
-                            app.deleteSharedPreferences(PREFS_FILE_NAME)
-                            runCatching {
-                                java.security.KeyStore.getInstance("AndroidKeyStore").apply {
-                                    load(null)
-                                    deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-                                }
-                            }.onFailure {
-                                KLog.w(TAG, "Could not remove unusable master key", it)
-                            }
-                            buildPrefs(app)
-                        } catch (retry: kotlinx.coroutines.CancellationException) {
-                            throw retry
-                        } catch (retry: Exception) {
-                            // Do not turn a permanently unavailable keystore
-                            // into a launch loop, and never fall back to storing
-                            // account cookies in plaintext.
-                            KLog.e(TAG, "Encrypted preferences unavailable; using volatile session", retry)
-                            VolatileSharedPreferences()
-                        }
-                    }
-                    prefsInstance = created
-                    created
-                }
+                prefsInstance ?: openSessionPreferences({ buildPrefs(context.applicationContext) }) { failure ->
+                    KLog.e(TAG, "Encrypted preferences unavailable. Retrying on the next launch.", failure)
+                }.also { prefsInstance = it }
             }
         }
 
@@ -770,6 +748,7 @@ class ProfileManager(context: Context) {
         private var cachedHistoryOwner: String? = null
 
         private val LOCK = Any()
+        private val accepted = mutableMapOf<String, Long>()
 
         @Volatile
         private var sharedProfiles: MutableStateFlow<List<Profile>>? = null

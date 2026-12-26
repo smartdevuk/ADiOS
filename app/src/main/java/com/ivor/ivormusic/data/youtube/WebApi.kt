@@ -56,6 +56,12 @@ internal class WebApi(
         session: YouTubeSession? = sessionManager.captureSession()
     ): String? {
         val currentSession = session?.let { sessionManager.currentSession(it) ?: return null }
+        return readWithRotation(endpoint, currentSession, sessionManager::currentSession) {
+            sendWatchRequest(endpoint, body, it)
+        }
+    }
+
+    private fun sendWatchRequest(endpoint: String, body: JSONObject, currentSession: YouTubeSession?): String? {
         val builder = Request.Builder()
             .url("https://www.youtube.com/youtubei/v1/$endpoint?prettyPrint=false")
             .post(body.toString().toRequestBody("application/json".toMediaType()))

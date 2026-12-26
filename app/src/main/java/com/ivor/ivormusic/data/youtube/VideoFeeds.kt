@@ -117,9 +117,9 @@ internal class VideoFeeds(
      * [scar] This was the one call in the app built by hand: a Chrome 120
      * User-Agent against a 2026 client version, no visitorData and none of the
      * client headers every other WEB call sends, and the body parsed whatever
-     * the status - so a 429 was never recorded, and `logged_in=0` never marked
-     * the session expired. It now goes through [WebApi.postWatchApi] like the
-     * rest. [verified October 2026, signed in, `.probe/scratch/home_feed_session_probe.py`:
+     * the status - so a 429 was never recorded. Like the other reads, it now
+     * uses [WebApi.postWatchApi] to pick up session rotations.
+     * [verified October 2026, signed in, `.probe/scratch/home_feed_session_probe.py`:
      * both shapes `logged_in=1`, 26 lockups and a continuation]
      */
     private suspend fun getPersonalizedVideoRecommendations(): VideoFeedPage? = withContext(Dispatchers.IO) {

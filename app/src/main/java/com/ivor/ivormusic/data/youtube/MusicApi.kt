@@ -1,6 +1,7 @@
 package com.ivor.ivormusic.data.youtube
 
 import com.ivor.ivormusic.data.SessionManager
+import com.ivor.ivormusic.data.YouTubeSession
 import com.ivor.ivormusic.data.YouTubeAuthUtils
 import com.ivor.ivormusic.data.YouTubeRateLimit
 import com.ivor.ivormusic.util.KLog
@@ -81,6 +82,16 @@ internal class MusicApi(
 
     fun fetchInternalApi(endpoint: String): String {
         val session = sessionManager.captureSession() ?: return ""
+        return readInternalApi(endpoint, session)
+    }
+
+    fun accountMenu(login: YouTubeSession): String = checkedAccountMenu(
+        login, sessionManager::currentSession,
+        fetch = { readInternalApi("account/account_menu", it, accountCheck = true) },
+        noteExpired = sessionManager::noteSessionExpired,
+    )
+
+    private fun readInternalApi(endpoint: String, session: YouTubeSession, accountCheck: Boolean = false): String {
         val isBrowse = !endpoint.contains("/") // simple check: browseId vs endpoint path
         
         val url = if (isBrowse) {
@@ -139,7 +150,8 @@ internal class MusicApi(
             .build()
 
         return try {
-            http.okHttpClient.newCall(request).execute().use { response ->
+            val client = if (accountCheck) http.streamResolveClient else http.okHttpClient
+            client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     YouTubeRateLimit.note(
                         response.code,
@@ -149,7 +161,7 @@ internal class MusicApi(
                     KLog.w(YOUTUBE_TAG, "music browse $endpoint HTTP ${response.code}")
                     return ""
                 }
-                (response.body?.string() ?: "").also { http.noteSessionState(it, session) }
+                response.body?.string().orEmpty().also { if (!accountCheck) http.noteSessionState(it, session) }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e

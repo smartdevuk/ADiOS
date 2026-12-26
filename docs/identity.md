@@ -21,6 +21,14 @@ The consequence is the scar: **a rotation is not a new login, so never compare c
 
 **The refresh is a network interceptor, not a `CookieJar`.** [scar] A jar's callbacks cannot say which profile sent the request, and Google rotates the `*PSIDTS` pair on the 302s inside a redirect chain - an application interceptor only ever sees the final hop's headers. Nothing is ever sent from the interceptor; callers assemble their own headers, and a jar handing cookies back would have OkHttp's bridge interceptor replace them.
 
+### Staying signed in on the phone
+
+The phone has no inactivity deadline. Home shows the saved identity immediately. On return to the foreground it can recheck the active account after ten minutes, or after one minute for a flagged profile. These intervals limit requests. They never expire the login. Local Only and offline returns skip that check.
+
+Only `account/account_menu` can confirm that a login needs reconnecting. An anonymous account response gets one more read with the latest cookies for the same login. Two explicit rejections are required. A newer success, rotation during confirmation, profile switch, network failure or inconclusive reply prevents a stale rejection. A successful authenticated read can clear the warning. A signed-out WEB browse response can be retried once if cookies rotated in flight. Account writes never use that retry.
+
+`acceptedRevision` counts successful replies within the process, shared across repositories for the same profile. It guards against delayed negative replies. The generation still identifies the login. Explicit sign-out invalidates that generation and removes the credentials under the same lock used for cookie rotation. Opening the encrypted store gets one retry. If the keystore remains unavailable, the app uses memory for this process and leaves the saved file and shared Android key intact for the next launch.
+
 ## Profiles
 
 An identity is a `Profile` (`data/ProfileManager.kt`): a **YouTube profile** with a stored cookie string, or a **local profile** with no Google account. "Signed out" is not a special case - it is the local profile that always exists, which is why the roster is never empty and the avatar opens the switcher either way.

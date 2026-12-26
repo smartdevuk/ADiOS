@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -296,8 +297,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      * wall instead of sitting on an empty list with no explanation.
      */
     val isYouTubeConnected: StateFlow<Boolean> =
-        combine(_isYouTubeConnected, SessionManager.sessionExpired) { connected, expired ->
-            connected && !expired
+        combine(_isYouTubeConnected, profileManager.activeProfileId, profileManager.profiles) { connected, id, profiles ->
+            val active = profiles.firstOrNull { it.id == id }
+            connected && active != null && !active.isLocal && !active.expired
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _isLoading = MutableStateFlow(false)
@@ -1518,6 +1520,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     // placed after init would reset the job it just stored.
     private var accountLoadJob: Job? = null
     private var accountLoadedAtMs = 0L
+    private var lastAccountCheckMs = 0L
     private var recommendationsLoadJob: Job? = null
     private var recommendationsLoadedAtMs = 0L
     private var videoFeedLoadedAtMs = 0L
@@ -1617,9 +1620,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun observeProfileSwitches() {
         viewModelScope.launch {
-            profileManager.activeProfileId
-                .drop(1)
-                .distinctUntilChanged()
+            // Signing out of the last account keeps its ID but changes its kind.
+            combine(profileManager.activeProfileId, profileManager.profiles) { id, profiles ->
+                profiles.firstOrNull { it.id == id }?.let { it.id to it.kind }
+            }.filterNotNull().distinctUntilChanged().drop(1)
                 .collect { resetForProfileChange() }
         }
     }
@@ -3478,9 +3482,29 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun forgetHomeLoadTimes() {
         accountLoadedAtMs = 0L
+        lastAccountCheckMs = 0L
         recommendationsLoadedAtMs = 0L
         videoFeedLoadedAtMs = 0L
         shortsFeedLoadedAtMs = 0L
+    }
+
+    /** Resume only the account check. No background polling or library rescan. */
+    fun refreshSessionOnReturn() {
+        if (accountLoadJob?.isActive == true || !sessionManager.isLoggedIn() ||
+            themePreferences.isLocalOnlyModeEnabled() || !hasNetworkConnection() ||
+            com.ivor.ivormusic.data.YouTubeRateLimit.isHeld()
+        ) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val interval = if (profileManager.active().expired) 60_000L else HOME_REVISIT_REFRESH_MS
+        if (lastAccountCheckMs != 0L && now - lastAccountCheckMs in 0 until interval) return
+        accountLoadJob = viewModelScope.launch { refreshAccountIdentity() }
+    }
+
+    private suspend fun refreshAccountIdentity() {
+        lastAccountCheckMs = android.os.SystemClock.elapsedRealtime()
+        youtubeRepository.fetchAccountInfo()
+        _userAvatar.value = sessionManager.getUserAvatar()
+        _userName.value = sessionManager.getUserName()
     }
 
     fun checkYouTubeConnection(force: Boolean = false) {
@@ -3489,14 +3513,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         accountLoadJob = viewModelScope.launch {
             _isYouTubeConnected.value = sessionManager.isLoggedIn()
             if (_isYouTubeConnected.value) {
-                if (!force && loadedRecently(accountLoadedAtMs)) {
-                    _userAvatar.value = sessionManager.getUserAvatar()
-                    _userName.value = sessionManager.getUserName()
-                    return@launch
-                }
-                youtubeRepository.fetchAccountInfo()
+                // The encrypted identity is available before the network is.
                 _userAvatar.value = sessionManager.getUserAvatar()
                 _userName.value = sessionManager.getUserName()
+                if (themePreferences.isLocalOnlyModeEnabled() || !hasNetworkConnection()) return@launch
+                if (!force && !profileManager.active().expired && loadedRecently(accountLoadedAtMs)) return@launch
+                refreshAccountIdentity()
                 loadLibraryData()
             }
         }

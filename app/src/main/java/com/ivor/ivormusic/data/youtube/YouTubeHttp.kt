@@ -105,24 +105,13 @@ internal class YouTubeHttp(
     /** The country every InnerTube context and NewPipe search ranks for. */
     fun contentRegion(): String = ThemePreferences.resolveContentRegion(context)
 
-    /**
-     * Read YouTube's own verdict on the session out of a response.
-     *
-     * Every InnerTube response reports `logged_in` in its responseContext
-     * tracking params. When the app sent cookies and a SAPISIDHASH and still
-     * gets `0` back, the stored session is dead - which used to surface only as
-     * an empty subscriptions tab and a blank account name, with no hint that
-     * signing in again was what was needed. A `1` clears the flag, so a session
-     * revived by a cookie rotation heals itself without a round trip through
-     * the login screen.
-     */
+    // A successful authenticated read can restore a previously flagged login.
+    // Only checkedAccountMenu can mark a session rejected. Ordinary anonymous
+    // replies can be specific to an endpoint or to an old set of cookies.
     fun noteSessionState(body: String, session: YouTubeSession?) {
-        if (session == null) return
-        val match = LOGGED_IN_TRACKING_PARAM.find(body) ?: return
-        // Against the session the request went out with, not whoever is active
-        // now: a response that outlives an account switch used to badge the
-        // profile the user had just switched to as expired.
-        sessionManager.noteSessionExpired(session, match.groupValues[1] == "0")
+        if (session != null && LOGGED_IN_TRACKING_PARAM.find(body)?.groupValues?.get(1) == "1") {
+            sessionManager.noteSessionExpired(session, false)
+        }
     }
 
     private companion object {

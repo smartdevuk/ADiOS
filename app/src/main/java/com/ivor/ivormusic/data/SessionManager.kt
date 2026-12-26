@@ -203,7 +203,7 @@ class SessionManager(context: Context) {
         private const val TAG = "SessionManager"
 
         /**
-         * True once YouTube has answered an authenticated call as anonymous.
+         * True after YouTube confirms the active session was rejected.
          *
          * Companion-scoped on purpose: with no DI every ViewModel news up its
          * own SessionManager, so an instance flow would never reach the screens

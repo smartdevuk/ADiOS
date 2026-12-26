@@ -964,6 +964,9 @@ fun MusicApp(
         PlayerViewModel(context.applicationContext)
     }
     val homeViewModel: HomeViewModel = viewModel()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        if (!localOnlyMode) homeViewModel.refreshSessionOnReturn()
+    }
     // Recap's shelf is a route and its story an overlay above everything;
     // both read this one view model. Any screen opens the shelf through
     // LocalRecapLauncher, provided around the NavHost below.

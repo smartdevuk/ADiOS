@@ -32,6 +32,8 @@ internal data class YouTubeSession(
      * YouTube answers as the personal channel whatever the profile shows.
      */
     val pageId: String? = null,
+    /** Successful replies for this profile since launch. Never persisted or sent. */
+    val acceptedRevision: Long = 0L,
 ) {
     /** Never log a cookie string: KLog's release ring buffer ends up in bug reports. */
     override fun toString(): String = "YouTubeSession(profileId=$profileId, generation=$generation)"
