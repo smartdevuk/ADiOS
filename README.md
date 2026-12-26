@@ -3,18 +3,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.6/ADiOS-1.6-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.6 for Android phones"></a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.6.1/ADiOS-1.6.1-arm64.apk"><img src="artwork/get-android.svg" width="380" alt="Download ADiOS 1.6.1 for Android phones"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.6/ADiOS-1.6-arm64.apk">Phone APK 1.6</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
+  <a href="https://github.com/smartdevuk/ADiOS/releases/download/v1.6.1/ADiOS-1.6.1-arm64.apk">Phone APK 1.6.1</a> · <a href="#adios-tv-for-fire-tv-stick">Fire TV</a> · <a href="https://github.com/smartdevuk/ADiOS/releases">Releases</a>
 </p>
 
 **ADiOS is a YouTube player for Android phones.** Pinch to zoom in on small text, drag the timeline to find a chapter by name or tap Previous to play the last song again. You can watch without signing in.
 
 ## Install on your phone
 
-1. [Download ADiOS 1.6](https://github.com/smartdevuk/ADiOS/releases/download/v1.6/ADiOS-1.6-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
+1. [Download ADiOS 1.6.1](https://github.com/smartdevuk/ADiOS/releases/download/v1.6.1/ADiOS-1.6.1-arm64.apk) on a 64-bit ARM phone running Android 8.0 or newer.
 2. Open the APK. If Android asks, give your browser or file manager permission to install the app.
 3. Tap **Install** or **Update**. If you already have ADiOS, Watchamacallit 1.1 or PORT22 Video 1.0, install over it to keep your watch history, downloads and settings.
 
@@ -39,6 +39,8 @@ If you previously customised the centre buttons, open **Settings → Customizati
 ## Sign in to YouTube on the phone
 
 The profile avatar opens sign-in. Complete Google’s prompt, then return to the sign-in window so YouTube can finish establishing the session. If an unsupported-page message appears after approval, tap **Return to YouTube**. Signing in gives you access to your account’s subscriptions and personal feed. With watch history enabled in both the app and your YouTube account, plays can contribute to future recommendations.
+
+**Staying signed in.** ADiOS remembers your YouTube account when you close the phone app or restart your phone. There is no inactivity timeout. The app checks the saved session when you return and keeps it through temporary connection problems. If Google revokes the session or asks you to verify your account, you may need to sign in again. To disconnect an account yourself, open the profile switcher and tap the bin next to that profile. Confirm **Sign out** for the last profile or **Remove** if you have several.
 
 Google handles the account page inside the app’s sign-in window. The window displays the current hostname and restricts navigation to supported Google and YouTube destinations. The app stores the resulting YouTube session encrypted on your device and clears the sign-in window’s temporary browser data when you close it. Google can require another verification step or decline embedded sign-in. You can continue browsing and playing videos signed out.
 
@@ -84,7 +86,7 @@ When YouTube refuses the normal stream with HTTP 403, ADiOS TV tries the same vi
 
 ## Watch on TV from your phone
 
-With **ADiOS 1.6** on your phone, tap the TV icon on Video Home to open **Where to watch**. Choose a saved TV or **This phone**. Switching screens keeps your pairings. The TV you had saved before updating is already in the list.
+With **ADiOS 1.6.1** on your phone, tap the TV icon on Video Home to open **Where to watch**. Choose a saved TV or **This phone**. Switching screens keeps your pairings. The TV you had saved before updating is already in the list.
 
 ### Add a TV once
 
